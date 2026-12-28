@@ -77,7 +77,8 @@ Ejemplos con base de 5 min y valores por defecto (son tests obligatorios):
 - **Tablas por acuerdo:** se ofrecen junto con la propia jugada; la oferta vale hasta que el rival acepte, rechace o mueva.
 - **Tablas por reclamo:** triple repetición y 50 jugadas.
 - **Tablas automáticas:** ahogado, material insuficiente, quíntuple repetición y 75 jugadas (el jaque mate tiene prioridad).
-- **Tiempo:** pierde quien se queda sin tiempo, salvo que el rival no tenga material para dar mate: entonces son tablas.
+- **Reclamo de tablas** *(supuesto)*: lo puede hacer cualquiera de los dos jugadores mientras la condición se cumpla en la posición actual.
+- **Tiempo:** pierde quien se queda sin tiempo, salvo que el rival no tenga material para dar mate: entonces son tablas. *(supuesto)* Sin material para dar mate = solo el rey, o el rey con un único caballo o alfil.
 - **Primera jugada en partidas sueltas con reloj:** 30 s para hacerla; si no, la partida se anula. Los relojes corren desde la segunda.
 - **Mover:** arrastrando o tocando origen y destino. Al coronar se elige la pieza.
 - **Premove:** una jugada anticipada en partidas con reloj. Se ejecuta apenas llega la del rival, sin demora visible, y se cancela si ya no es legal.
