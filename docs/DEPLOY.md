@@ -15,7 +15,7 @@ Proyecto de Pages: `menscacs` (la rama `main` es producción; `dev` sale como pr
 2. `scripts/deploy/prepare.mjs --env dev|production`: busca la D1 por nombre (la crea si falta), reemplaza el `database_id` marcador de `apps/worker/wrangler.toml` en el checkout de CI (no se commitea), asegura el proyecto de Pages y calcula la URL pública.
 3. Migraciones: `wrangler d1 migrations apply <base> --remote`, siempre antes de publicar.
 4. `wrangler deploy` del Worker y `wrangler pages deploy` de la web.
-5. `scripts/deploy/smoke.mjs <url> <entorno>`: portada, `/api/health` (con `ok`, `db` y el entorno esperado, que prueba que dev no usa la base de producción) y un WebSocket de eco en `/api/ws/echo`. Reintenta hasta 10 veces cada 6 s por la propagación.
+5. `scripts/deploy/smoke.mjs <url> <entorno>`: portada, `/api/health` (con `ok`, `db` y el entorno esperado, que prueba que dev no usa la base de producción) y un WebSocket de eco en `/api/ws/echo`. Reintenta hasta 30 veces cada 10 s: en el primer deploy el DNS del subdominio nuevo tarda unos minutos.
 
 La web y la API comparten origen: la Pages Function `apps/web/functions/api/[[path]].ts` reenvía `/api/*` (HTTP y WebSocket) al Worker por el service binding `API`. El Worker no tiene URL propia (`workers_dev = false`, sin rutas).
 
