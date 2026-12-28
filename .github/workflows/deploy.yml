@@ -50,6 +50,18 @@ jobs:
       - name: Publicar el Worker
         working-directory: apps/worker
         run: npx wrangler deploy $WORKER_ENV_FLAG
+      - name: Cargar los secrets de Google en el Worker
+        working-directory: apps/worker
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          if [ -z "$GOOGLE_CLIENT_ID" ] || [ -z "$GOOGLE_CLIENT_SECRET" ]; then
+            echo "::warning::Faltan los secrets GOOGLE_CLIENT_ID o GOOGLE_CLIENT_SECRET: el ingreso con Google queda deshabilitado."
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_CLIENT_ID" | npx wrangler secret put GOOGLE_CLIENT_ID $WORKER_ENV_FLAG
+          printf '%s' "$GOOGLE_CLIENT_SECRET" | npx wrangler secret put GOOGLE_CLIENT_SECRET $WORKER_ENV_FLAG
       - name: Publicar la web
         working-directory: apps/web
         run: npx wrangler pages deploy --project-name menscacs --branch "$DEPLOY_BRANCH" --commit-dirty=true

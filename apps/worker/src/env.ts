@@ -1,0 +1,27 @@
+export interface Env {
+  DB: D1Database;
+  APP_ENV: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+}
+
+/** Lo que los tests reemplazan: red y reloj. */
+export interface Deps {
+  fetch: typeof fetch;
+  /** Milisegundos desde la época. */
+  now: () => number;
+}
+
+export const defaultDeps: Deps = {
+  fetch: (input, init) => fetch(input, init),
+  now: () => Date.now(),
+};
+
+/** El ingreso de prueba existe únicamente con `APP_ENV=local` (wrangler dev y CI). */
+export function testLoginEnabled(env: Env): boolean {
+  return env.APP_ENV === 'local';
+}
+
+export function googleEnabled(env: Env): boolean {
+  return Boolean(env.GOOGLE_CLIENT_ID) && Boolean(env.GOOGLE_CLIENT_SECRET);
+}

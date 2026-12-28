@@ -36,6 +36,36 @@ En el repo: Settings, Secrets and variables, Actions, New repository secret:
 - `CLOUDFLARE_API_TOKEN`: el token de arriba.
 - `CLOUDFLARE_ACCOUNT_ID`: el id de la cuenta (Workers y Pages, barra lateral derecha).
 
+## Ingreso con Google
+
+El ingreso es solo con Google (OAuth 2.0 con PKCE). Sin las credenciales todo anda, pero el botón de ingreso queda deshabilitado y `/api/auth/me` informa `googleEnabled: false`.
+
+### Crear las credenciales
+
+1. En https://console.cloud.google.com crear un proyecto (por ejemplo `menscacs`).
+2. APIs y servicios, Pantalla de consentimiento de OAuth: tipo **Externo**, nombre de la app y mail de contacto. Permisos (scopes): solo `openid`, `email` y `profile`. Mientras esté en modo "Prueba", agregar como usuarios de prueba a quienes tengan que ingresar; para abrirlo a todos, publicar la app.
+3. Credenciales, Crear credenciales, ID de cliente de OAuth, tipo **Aplicación web**.
+4. **Orígenes autorizados de JavaScript**:
+   - `https://menscacs.pages.dev`
+   - `https://dev.menscacs.pages.dev`
+   - `http://localhost:5173`
+5. **URI de redireccionamiento autorizados** (tienen que coincidir exactos):
+   - `https://menscacs.pages.dev/api/auth/google/callback`
+   - `https://dev.menscacs.pages.dev/api/auth/google/callback`
+   - `http://localhost:5173/api/auth/google/callback`
+6. Guardar el ID de cliente y el secreto.
+
+El Worker arma la URI de retorno con el origen de la request, que es el público porque la Pages Function reenvía la request original (y en local, el proxy de Vite no cambia el `Host`).
+
+### Cargar los secrets
+
+- **Producción y dev:** en GitHub, Settings, Secrets and variables, Actions, agregar `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`. El deploy los pasa al Worker de cada entorno con `wrangler secret put` (si faltan, avisa con un `::warning::` y sigue sin ingreso con Google). Los dos entornos usan las mismas credenciales, porque las tres URIs ya están autorizadas.
+- **Local:** copiar `apps/worker/.dev.vars.example` a `apps/worker/.dev.vars` (está en `.gitignore`) y completar las dos variables. Después `npm run migrate:local -w @menscacs/worker`, `npm run dev -w @menscacs/worker` y, en otra terminal, `npm run dev -w @menscacs/web`; se entra por http://localhost:5173.
+
+### Ingreso de prueba
+
+`POST /api/auth/test-login` crea un usuario sin pasar por Google y solo existe cuando `APP_ENV` vale `local`: lo fija `npm run dev -w @menscacs/worker` (`wrangler dev --var APP_ENV:local`) y los e2e de CI. En `wrangler.toml` `APP_ENV` es `production` o `dev`, nunca `local`, y un test lo controla; en dev y producción esa ruta responde 404 como cualquier otra inexistente.
+
 ## Correrlo a mano
 
 Con las dos variables exportadas (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`), por ejemplo para dev:

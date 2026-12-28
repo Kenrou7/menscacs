@@ -1,14 +1,8 @@
-export interface Env {
-  DB: D1Database;
-  APP_ENV: string;
-}
+import { handleAuth } from './auth';
+import { defaultDeps, type Deps, type Env } from './env';
+import { json } from './http';
 
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json; charset=utf-8' },
-  });
-}
+export type { Env };
 
 async function health(env: Env): Promise<Response> {
   try {
@@ -46,8 +40,12 @@ function echo(request: Request): Response {
   return new Response(null, { status: 101, webSocket: client });
 }
 
-export async function handleRequest(request: Request, env: Env): Promise<Response> {
+export async function handleRequest(request: Request, env: Env, deps: Deps = defaultDeps): Promise<Response> {
   const { pathname } = new URL(request.url);
+  if (pathname.startsWith('/api/auth/')) {
+    const response = await handleAuth(request, env, deps);
+    if (response) return response;
+  }
   if (request.method === 'GET') {
     if (pathname === '/api/health') return health(env);
     if (pathname === '/api/ws/echo') return echo(request);
