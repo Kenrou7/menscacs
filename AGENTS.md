@@ -2,7 +2,7 @@
 
 Plataforma sencilla de ajedrez online, al estilo de chess.com o lichess: partidas con reloj o por correspondencia, torneos y revisión de partidas. Sin motor de análisis.
 
-**Este archivo es la fuente única de las especificaciones y está vivo.** Si una carta agrega o cambia una regla, el mismo PR lo actualiza. Si una carta contradice este archivo, gana la carta. Lo marcado con lo definió el agente y el dueño lo puede cambiar.
+**Este archivo es la fuente única de las especificaciones y está vivo.** Si una carta agrega o cambia una regla, el mismo PR lo actualiza. Si una carta contradice este archivo, gana la carta. Lo marcado con *(supuesto)* lo definió el agente y el dueño lo puede cambiar.
 
 ## Proyecto
 
