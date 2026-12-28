@@ -115,8 +115,13 @@ async function main() {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  main().catch((error) => {
-    console.error(`smoke: ${error.message}`);
-    process.exit(1);
-  });
+  // Salida explícita: el WebSocket y las conexiones keep-alive de fetch dejan vivo
+  // el event loop y el proceso no terminaba aunque el smoke diera OK.
+  main().then(
+    () => process.exit(0),
+    (error) => {
+      console.error(`smoke: ${error.message}`);
+      process.exit(1);
+    },
+  );
 }
