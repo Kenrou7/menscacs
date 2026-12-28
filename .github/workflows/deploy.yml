@@ -1,0 +1,57 @@
+name: Deploy
+
+on:
+  push:
+    branches: [dev, main]
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+
+  deploy:
+    needs: check
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      DEPLOY_ENV: ${{ github.ref == 'refs/heads/main' && 'production' || 'dev' }}
+      DEPLOY_BRANCH: ${{ github.ref == 'refs/heads/main' && 'main' || 'dev' }}
+      WORKER_ENV_FLAG: ${{ github.ref == 'refs/heads/main' && '' || '--env dev' }}
+      DB_NAME: ${{ github.ref == 'refs/heads/main' && 'menscacs' || 'menscacs-dev' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Preparar base de datos y proyecto de Pages
+        id: prep
+        run: node scripts/deploy/prepare.mjs --env "$DEPLOY_ENV"
+      - name: Migraciones de D1
+        working-directory: apps/worker
+        run: npx wrangler d1 migrations apply "$DB_NAME" --remote $WORKER_ENV_FLAG
+      - name: Publicar el Worker
+        working-directory: apps/worker
+        run: npx wrangler deploy $WORKER_ENV_FLAG
+      - name: Publicar la web
+        working-directory: apps/web
+        run: npx wrangler pages deploy --project-name menscacs --branch "$DEPLOY_BRANCH" --commit-dirty=true
+      - name: Smoke test
+        run: node scripts/deploy/smoke.mjs "${{ steps.prep.outputs.url }}" "$DEPLOY_ENV"
