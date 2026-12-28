@@ -2,13 +2,13 @@ import {
   parseTestLoginRequest,
   parseUsernameRequest,
   validateUsername,
-  type AuthErrorCode,
   type SessionInfo,
 } from '@menscacs/core';
 import { pkceChallenge, randomToken, timingSafeEqual } from './crypto';
-import { googleEnabled, testLoginEnabled, type Deps, type Env } from './env';
+import { flags, googleEnabled, testLoginEnabled, type Deps, type Env } from './env';
 import { exchangeCode, buildAuthUrl } from './google';
 import { json, jsonNoStore, parseCookies, redirect, serializeCookie } from './http';
+import { fail, originOf, readJson, sameOrigin } from './request';
 import {
   SESSION_COOKIE,
   SESSION_TTL_SECONDS,
@@ -28,48 +28,6 @@ const clearOauthCookie = (): string => serializeCookie(OAUTH_COOKIE, '', { maxAg
 const clearSessionCookie = (): string => serializeCookie(SESSION_COOKIE, '', { maxAge: 0 });
 const sessionCookie = (token: string): string =>
   serializeCookie(SESSION_COOKIE, token, { maxAge: SESSION_TTL_SECONDS });
-
-const STATUS: Record<AuthErrorCode, number> = {
-  invalid_body: 400,
-  invalid_username: 400,
-  invalid_elo: 400,
-  invalid_name: 400,
-  unauthorized: 401,
-  forbidden: 403,
-  not_found: 404,
-  username_taken: 409,
-  username_already_set: 409,
-  google_disabled: 503,
-};
-
-function fail(error: AuthErrorCode): Response {
-  return jsonNoStore({ ok: false, error }, STATUS[error]);
-}
-
-/** Origen público: la Pages Function reenvía la request original, así que coincide con el del navegador. */
-function originOf(request: Request): string {
-  return new URL(request.url).origin;
-}
-
-/** Defensa CSRF extra a SameSite: si el navegador manda Origin, tiene que ser el propio. */
-function sameOrigin(request: Request): boolean {
-  const origin = request.headers.get('origin');
-  return origin === null || origin === originOf(request);
-}
-
-async function readJson(request: Request): Promise<{ ok: true; value: unknown } | { ok: false }> {
-  const text = await request.text();
-  if (text === '') return { ok: true, value: undefined };
-  try {
-    return { ok: true, value: JSON.parse(text) };
-  } catch {
-    return { ok: false };
-  }
-}
-
-function flags(env: Env): { googleEnabled: boolean; testLoginEnabled: boolean } {
-  return { googleEnabled: googleEnabled(env), testLoginEnabled: testLoginEnabled(env) };
-}
 
 async function googleStart(request: Request, env: Env): Promise<Response> {
   if (!googleEnabled(env) || !env.GOOGLE_CLIENT_ID) return fail('google_disabled');

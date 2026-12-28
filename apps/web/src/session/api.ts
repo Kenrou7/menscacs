@@ -1,4 +1,4 @@
-import type { AuthErrorCode, SessionInfo, UsernameRequest } from '@menscacs/core';
+import type { AuthErrorCode, SessionInfo, SettingsRequest, UsernameRequest } from '@menscacs/core';
 
 export type ApiError = AuthErrorCode | 'unexpected';
 export type ApiResult<T> = { ok: true; value: T } | { ok: false; error: ApiError };
@@ -42,6 +42,9 @@ export const fetchSession = (fetchFn: FetchFn): Promise<ApiResult<SessionInfo>> 
 
 export const chooseUsername = (fetchFn: FetchFn, body: UsernameRequest): Promise<ApiResult<SessionInfo>> =>
   post<SessionInfo>(fetchFn, '/api/auth/username', body);
+
+export const saveSettings = (fetchFn: FetchFn, body: SettingsRequest): Promise<ApiResult<SessionInfo>> =>
+  post<SessionInfo>(fetchFn, '/api/account/settings', body);
 
 export const logout = (fetchFn: FetchFn): Promise<ApiResult<{ ok: true }>> =>
   post<{ ok: true }>(fetchFn, '/api/auth/logout');

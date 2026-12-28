@@ -32,7 +32,7 @@ Plataforma sencilla de ajedrez online, al estilo de chess.com o lichess: partida
 - Ruta de retorno de Google: `/api/auth/google/callback`, en producción, en dev y en local (`http://localhost:5173`). Solo se piden los permisos `openid`, `email` y `profile`. Credenciales en los secrets `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`.
 - Ingreso de prueba sin Google solo en local y CI. En dev y producción no puede existir: la ruta `POST /api/auth/test-login` solo responde con `APP_ENV=local` (lo fija `wrangler dev --var`, nunca `wrangler.toml`) y un test lo controla.
 - **Sesión:** cookie `menscacs_session` HttpOnly, Secure y SameSite=Lax, por 30 días; en D1 solo queda el hash del token y cerrar sesión borra la fila. El ingreso usa `state` y PKCE (S256). Las respuestas de la API nunca incluyen el mail.
-- **Elo declarado:** opcional, uno por categoría, entre 100 y 3500; se confía en el usuario. Sin cargar vale **1200**. Se edita en la configuración. No cambia con los resultados.
+- **Elo declarado:** opcional, uno por categoría, entre 100 y 3500; se confía en el usuario. Sin cargar vale **1200**. Se edita en la configuración, donde también se puede borrar un Elo cargado (vuelve a 1200). No cambia con los resultados.
 
 ## Ritmos de juego
 
@@ -115,7 +115,7 @@ Ejemplos con base de 5 min y valores por defecto (son tests obligatorios):
 - Funciona bien en computadora y celular (desde 360 px). En celular el tablero ocupa el ancho disponible y no se mueve la página al arrastrar.
 - **Tema:** claro, oscuro o el del sistema (por defecto).
 - **Idiomas:** español argentino (voseo) por defecto, sin importar el idioma del navegador, e inglés. Ningún texto va escrito en los componentes; un test controla que los dos idiomas tengan las mismas claves.
-- **Preferencias en el navegador** *(supuesto)*: tema (`menscacs.theme`) e idioma (`menscacs.locale`) se guardan en `localStorage`, funcionan sin cuenta y se aplican antes de pintar para que no haya parpadeo.
+- **Preferencias en el navegador** *(supuesto)*: tema (`menscacs.theme`), idioma (`menscacs.locale`) y sonido (`menscacs.sound`, activado por defecto) se guardan en `localStorage`, funcionan sin cuenta y se aplican antes de pintar para que no haya parpadeo. Con cuenta, también se guardan en el servidor y se aplican al ingresar en cualquier dispositivo (lo del servidor gana; lo que no se guardó queda como esté en el navegador).
 - **URLs en inglés:** `/`, `/play`, `/challenge/:id`, `/game/:id`, `/game/:id/analysis`, `/tournaments`, `/tournaments/new`, `/tournaments/:id`, `/player/:username`, `/settings`, `/login`, `/onboarding`, `/privacy`.
 - **Accesibilidad:** teclado, foco visible, contraste AA, jugadas anunciadas a lectores de pantalla y nada que dependa solo del color.
 - Sonidos de jugada, captura, jaque, poco tiempo y final, con opción de silenciar.

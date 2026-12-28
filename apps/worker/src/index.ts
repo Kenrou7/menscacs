@@ -1,3 +1,4 @@
+import { handleAccount } from './account';
 import { handleAuth } from './auth';
 import { defaultDeps, type Deps, type Env } from './env';
 import { json } from './http';
@@ -44,6 +45,10 @@ export async function handleRequest(request: Request, env: Env, deps: Deps = def
   const { pathname } = new URL(request.url);
   if (pathname.startsWith('/api/auth/')) {
     const response = await handleAuth(request, env, deps);
+    if (response) return response;
+  }
+  if (pathname.startsWith('/api/account/')) {
+    const response = await handleAccount(request, env, deps);
     if (response) return response;
   }
   if (request.method === 'GET') {

@@ -25,3 +25,7 @@ export function testLoginEnabled(env: Env): boolean {
 export function googleEnabled(env: Env): boolean {
   return Boolean(env.GOOGLE_CLIENT_ID) && Boolean(env.GOOGLE_CLIENT_SECRET);
 }
+
+export function flags(env: Env): { googleEnabled: boolean; testLoginEnabled: boolean } {
+  return { googleEnabled: googleEnabled(env), testLoginEnabled: testLoginEnabled(env) };
+}

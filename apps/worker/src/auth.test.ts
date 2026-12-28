@@ -175,6 +175,8 @@ describe('sesión y nombre de usuario', () => {
     expect(info.user).toEqual({
       username: 'Pepe',
       elo: { bullet: 1200, blitz: 1800, rapid: 100, classical: 1200, correspondence: 1200 },
+      declaredElo: { blitz: 1800, rapid: 100 },
+      preferences: {},
     });
     expect(await me(app)).toEqual(info);
     expect(count(app, 'user_elo')).toBe(2);

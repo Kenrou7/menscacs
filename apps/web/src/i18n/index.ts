@@ -1,13 +1,13 @@
+import { LOCALES, type Locale } from '@menscacs/core';
 import { useMemo, useSyncExternalStore } from 'react';
 import { en } from './en';
 import { es } from './es';
 
-export type Locale = 'es' | 'en';
+export { LOCALES, type Locale };
 export type MessageKey = keyof typeof es;
 export type TranslateParams = Record<string, string | number>;
 
 export const messages: Record<Locale, Record<MessageKey, string>> = { es, en };
-export const LOCALES: readonly Locale[] = ['es', 'en'];
 export const LOCALE_STORAGE_KEY = 'menscacs.locale';
 
 /** Español argentino por defecto, sin importar el idioma del navegador. */

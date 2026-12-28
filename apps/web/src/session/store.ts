@@ -1,4 +1,4 @@
-import type { SessionInfo, UsernameRequest } from '@menscacs/core';
+import type { SessionInfo, SettingsRequest, UsernameRequest } from '@menscacs/core';
 import * as api from './api';
 
 export type SessionState =
@@ -41,6 +41,7 @@ export function createSessionStore(fetchFn: api.FetchFn) {
     },
     refresh,
     chooseUsername: (body: UsernameRequest) => adopt(api.chooseUsername(fetchFn, body)),
+    saveSettings: (body: SettingsRequest) => adopt(api.saveSettings(fetchFn, body)),
     testLogin: (name?: string) => adopt(api.testLogin(fetchFn, name)),
     async logout(): Promise<api.ApiResult<{ ok: true }>> {
       const result = await api.logout(fetchFn);

@@ -5,7 +5,7 @@ import { createSessionStore } from './store';
 
 const ANON: SessionInfo = { user: null, googleEnabled: true, testLoginEnabled: false };
 const elo = { bullet: 1200, blitz: 1200, rapid: 1200, classical: 1200, correspondence: 1200 };
-const LOGGED: SessionInfo = { user: { username: 'Pepe', elo }, googleEnabled: true, testLoginEnabled: false };
+const LOGGED: SessionInfo = { user: { username: 'Pepe', elo, declaredElo: {}, preferences: {} }, googleEnabled: true, testLoginEnabled: false };
 
 function fakeFetch(handler: (path: string, init?: RequestInit) => Response | Promise<Response>) {
   return vi.fn((input: RequestInfo | URL, init?: RequestInit) => Promise.resolve(handler(String(input), init))) as unknown as typeof fetch &
@@ -80,6 +80,22 @@ describe('store de sesión', () => {
     expect(store.getSnapshot()).toEqual({ status: 'ready', info: ANON });
     expect((await store.chooseUsername({ username: 'Pepe', elo: {} })).ok).toBe(true);
     expect(store.getSnapshot()).toEqual({ status: 'ready', info: LOGGED });
+  });
+
+  it('guardar la configuración manda el pedido y adopta la sesión devuelta', async () => {
+    const saved: SessionInfo = {
+      ...LOGGED,
+      user: { username: 'Pepe', elo: { ...elo, blitz: 1500 }, declaredElo: { blitz: 1500 }, preferences: { theme: 'dark' } },
+    };
+    const f = fakeFetch((path) => Response.json(path === '/api/auth/me' ? LOGGED : saved));
+    const store = createSessionStore(f);
+    store.subscribe(() => undefined);
+    await vi.waitFor(() => expect(store.getSnapshot().status).toBe('ready'));
+    expect((await store.saveSettings({ elo: { blitz: 1500 }, preferences: { theme: 'dark' } })).ok).toBe(true);
+    expect(store.getSnapshot()).toEqual({ status: 'ready', info: saved });
+    const [path, init] = f.mock.calls[1] as [string, RequestInit];
+    expect(path).toBe('/api/account/settings');
+    expect(JSON.parse(String(init.body))).toEqual({ elo: { blitz: 1500 }, preferences: { theme: 'dark' } });
   });
 
   it('cerrar sesión vuelve a pedir la sesión', async () => {
