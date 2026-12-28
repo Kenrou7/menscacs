@@ -2,7 +2,7 @@
 
 Plataforma sencilla de ajedrez online, al estilo de chess.com o lichess: partidas con reloj o por correspondencia, torneos y revisión de partidas. Sin motor de análisis.
 
-**Este archivo es la fuente única de las especificaciones y está vivo.** Si una carta agrega o cambia una regla, el mismo PR lo actualiza. Si una carta contradice este archivo, gana la carta. Lo marcado con *(supuesto)* lo definió el agente y el dueño lo puede cambiar.
+**Este archivo es la fuente única de las especificaciones y está vivo.** Si una carta agrega o cambia una regla, el mismo PR lo actualiza. Si una carta contradice este archivo, gana la carta. Lo marcado con lo definió el agente y el dueño lo puede cambiar.
 
 ## Proyecto
 
@@ -28,7 +28,8 @@ Plataforma sencilla de ajedrez online, al estilo de chess.com o lichess: partida
 
 - Ingreso solo con Google. El ingreso con código por mail queda para cuando haya dominio propio.
 - Para jugar o crear torneos hace falta cuenta. Para mirar, no.
-- Al primer ingreso se elige nombre de usuario: 3 a 20 caracteres (letras, números, `_`, `-`), único sin distinguir mayúsculas, y no se cambia *(supuesto)*. El mail nunca se muestra.
+- Al primer ingreso se elige nombre de usuario: 3 a 20 caracteres (letras, números, `_`, `-`), único sin distinguir mayúsculas, y no se cambia. El mail nunca se muestra.
+- Ruta de retorno de Google: `/api/auth/google/callback`, en producción, en dev y en local (`http://localhost:5173`). Solo se piden los permisos `openid`, `email` y `profile`. Credenciales en los secrets `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`.
 - Ingreso de prueba sin Google solo en local y CI. En dev y producción no puede existir.
 - **Elo declarado:** opcional, uno por categoría, entre 100 y 3500; se confía en el usuario. Sin cargar vale **1200**. Se edita en la configuración. No cambia con los resultados.
 
@@ -49,14 +50,14 @@ Toda partida tiene control de tiempo.
 
 ## Handicap de tiempo
 
-Opcional, apagado por defecto *(supuesto)*. Lo configura quien crea la partida o el torneo. Compensa la diferencia de Elo sacándole tiempo base al de más Elo.
+Opcional, apagado por defecto. Lo configura quien crea la partida o el torneo. Compensa la diferencia de Elo sacándole tiempo base al de más Elo.
 
 - Parámetros: **porcentaje por escalón** (por defecto 20%) y **puntos de Elo por escalón** (por defecto 200).
 - `escalones = piso(diferencia / puntos)` y `descuento = mínimo(80%, escalones × porcentaje)`. El tope de 80% vale siempre.
-- El de más Elo juega con `base × (1 − descuento)`; el otro, con la base completa. El incremento es igual para los dos *(supuesto)*.
+- El de más Elo juega con `base × (1 − descuento)`; el otro, con la base completa. El incremento es igual para los dos.
 - Se usa el Elo de la categoría que da el tiempo sin descuento. Queda fijo al empezar la partida o el torneo.
 - Antes de aceptar se ve con cuánto tiempo juega cada uno.
-- No se aplica por correspondencia *(supuesto)*.
+- No se aplica por correspondencia.
 
 Ejemplos con base de 5 min y valores por defecto (son tests obligatorios):
 
@@ -77,7 +78,7 @@ Ejemplos con base de 5 min y valores por defecto (son tests obligatorios):
 - **Tablas por reclamo:** triple repetición y 50 jugadas.
 - **Tablas automáticas:** ahogado, material insuficiente, quíntuple repetición y 75 jugadas (el jaque mate tiene prioridad).
 - **Tiempo:** pierde quien se queda sin tiempo, salvo que el rival no tenga material para dar mate: entonces son tablas.
-- **Primera jugada en partidas sueltas con reloj:** 30 s para hacerla; si no, la partida se anula. Los relojes corren desde la segunda *(supuesto)*.
+- **Primera jugada en partidas sueltas con reloj:** 30 s para hacerla; si no, la partida se anula. Los relojes corren desde la segunda.
 - **Mover:** arrastrando o tocando origen y destino. Al coronar se elige la pieza.
 - **Premove:** una jugada anticipada en partidas con reloj. Se ejecuta apenas llega la del rival, sin demora visible, y se cancela si ya no es legal.
 - **Correspondencia:** cada jugada se confirma antes de enviarla. La portada muestra en cuáles te toca.
@@ -103,7 +104,7 @@ Ejemplos con base de 5 min y valores por defecto (son tests obligatorios):
 - **Orden inicial:** por Elo declarado de la categoría del torneo, fijo al empezar.
 - **Suizo:** no se repiten rivales, se empareja por puntaje y se equilibran colores. Con cantidad impar, el libre suma 1 punto y nadie lo recibe dos veces. No se presenta como sistema homologado por FIDE.
 - **Americano con cantidad impar:** el que descansa no suma.
-- **Retiros:** en suizo no se lo empareja más. En americano, si jugó al menos la mitad, pierde las que faltan; si no, se anulan las suyas en la tabla, pero siguen registradas *(supuesto)*.
+- **Retiros:** en suizo no se lo empareja más. En americano, si jugó al menos la mitad, pierde las que faltan; si no, se anulan las suyas en la tabla, pero siguen registradas.
 - **Desempates:** americano, resultado entre ellos y después Sonneborn-Berger. Suizo, Buchholz y después Sonneborn-Berger. Si sigue la igualdad, comparten puesto.
 - **Correcciones:** el organizador puede corregir un resultado; queda registrado quién, cuándo y qué cambió. No rehace rondas ya emparejadas.
 
