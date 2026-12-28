@@ -18,6 +18,44 @@
   margin: 0 auto;
 }
 
+.player-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: min(100%, 35rem);
+  margin: 0.5rem auto;
+  color: var(--fg);
+}
+
+.player-strip-image {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.25rem;
+  object-fit: cover;
+  fill: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.player-strip-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.player-strip-elo {
+  flex: none;
+  color: var(--muted);
+}
+
+.player-strip-aside {
+  flex: none;
+  margin-left: auto;
+}
+
 .board {
   display: grid;
   grid-template-rows: repeat(8, 1fr);

@@ -39,6 +39,19 @@ test('muestra las coordenadas a-h y 1-8 y las sigue mostrando al girar el tabler
   await expect(square(page, 'h8').locator('.board-rank')).toHaveText('8');
 });
 
+test('las franjas muestran Negras arriba y Blancas abajo, sin Elo, y se intercambian al girar', async ({ page }) => {
+  await page.goto('/game/x/analysis');
+  const strips = page.locator('.player-strip');
+  await expect(strips).toHaveText(['Negras', 'Blancas']);
+  await expect(page.locator('.player-strip-elo')).toHaveCount(0);
+  const top = await strips.first().boundingBox();
+  const grid = await board(page).boundingBox();
+  expect(top!.y + top!.height).toBeLessThanOrEqual(grid!.y);
+
+  await page.getByRole('button', { name: 'Girar tablero' }).click();
+  await expect(strips).toHaveText(['Blancas', 'Negras']);
+});
+
 test('el tablero cuadrado cabe en el ancho disponible y bloquea el desplazamiento táctil', async ({ page }, info) => {
   await page.goto('/game/x/analysis');
   const box = await board(page).boundingBox();

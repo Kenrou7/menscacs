@@ -95,6 +95,8 @@ export const es = {
   'board.square.empty': '{square}, vacía',
   'board.square.piece': '{square}, {piece}',
   'board.square.legal': 'jugada posible',
+  'player.white': 'Blancas',
+  'player.black': 'Negras',
   'board.flip': 'Girar tablero',
   'board.promotion.title': 'Elegí la pieza para coronar',
   'board.promotion.cancel': 'Cancelar',
