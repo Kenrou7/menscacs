@@ -2,8 +2,9 @@
 // Uso: node scripts/deploy/smoke.mjs <baseUrl> <dev|production>
 import { fileURLToPath } from 'node:url';
 
-const ATTEMPTS = 10;
-const DELAY_MS = 6000;
+// En el primer deploy el DNS del subdominio nuevo de pages.dev tardó ~3 min: 5 min de margen.
+const ATTEMPTS = 30;
+const DELAY_MS = 10000;
 
 /** Valida la respuesta de /api/health; devuelve el problema o null. */
 export function validateHealth(status, body, expectedEnv) {
@@ -88,7 +89,9 @@ async function runChecks(baseUrl, expectedEnv) {
     try {
       problem = await run();
     } catch (error) {
-      problem = `${name}: ${error.message}`;
+      // fetch solo dice "fetch failed"; la causa (DNS, TLS, conexión) viene en error.cause.
+      const cause = error.cause?.code ?? error.cause?.message;
+      problem = `${name}: ${error.message}${cause ? ` (${cause})` : ''}`;
     }
     if (problem) return problem;
     console.log(`ok: ${name}`);
