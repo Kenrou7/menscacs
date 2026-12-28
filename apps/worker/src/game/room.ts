@@ -1,0 +1,216 @@
+import {
+  applyAction,
+  createLiveGame,
+  joinLiveGame,
+  nextDeadline,
+  parseClientMessage,
+  settle,
+  viewOf,
+  type ClockControl,
+  type Color,
+  type HandicapConfig,
+  type LiveErrorCode,
+  type LiveGameState,
+  type ServerMessage,
+} from '@menscacs/core';
+import { defaultDeps, type Deps, type Env } from '../env';
+import { json } from '../http';
+import { declaredElos, recordGame } from './record';
+
+/** Header interno: lo fija el Worker a partir de la sesión; el del cliente se descarta. */
+export const USER_HEADER = 'x-menscacs-user-id';
+
+/** Si D1 falla al registrar, la alarma vuelve a intentar pasado este tiempo. */
+export const RECORD_RETRY_MS = 60_000;
+
+const STATE_KEY = 'game';
+
+export interface CreateBody {
+  id: string;
+  timeControl: ClockControl;
+  handicap: HandicapConfig | null;
+  creator: { userId: string; username: string };
+  creatorColor: Color;
+}
+
+export interface JoinBody {
+  userId: string;
+  username: string;
+}
+
+/** Lo mínimo que se usa del contexto del Durable Object (para poder reemplazarlo en tests). */
+export interface RoomSocket {
+  send(data: string): void;
+  serializeAttachment(value: unknown): void;
+  deserializeAttachment(): unknown;
+  close(code?: number, reason?: string): void;
+}
+
+export interface RoomContext {
+  storage: {
+    get<T>(key: string): Promise<T | undefined>;
+    put(key: string, value: unknown): Promise<void>;
+    setAlarm(scheduledTime: number): Promise<void>;
+    deleteAlarm(): Promise<void>;
+  };
+  acceptWebSocket(ws: RoomSocket): void;
+  getWebSockets(): RoomSocket[];
+}
+
+const fail = (error: LiveErrorCode): Response => json({ ok: false, error });
+
+/** Un Durable Object por partida: jugadas, reloj y conexiones. */
+export class GameRoom {
+  constructor(
+    private readonly ctx: RoomContext,
+    private readonly env: Env,
+    private readonly deps: Deps = defaultDeps,
+  ) {}
+
+  async fetch(request: Request): Promise<Response> {
+    const route = `${request.method} ${new URL(request.url).pathname}`;
+    switch (route) {
+      case 'POST /create':
+        return this.create((await request.json()) as CreateBody);
+      case 'POST /join':
+        return this.join((await request.json()) as JoinBody);
+      case 'GET /view':
+        return this.view();
+      case 'GET /ws':
+        return this.upgrade(request);
+      default:
+        return fail('not_found');
+    }
+  }
+
+  private load(): Promise<LiveGameState | undefined> {
+    return this.ctx.storage.get<LiveGameState>(STATE_KEY);
+  }
+
+  private async create(body: CreateBody): Promise<Response> {
+    const now = this.deps.now();
+    const { category } = createLiveGame({ ...body, now });
+    // El Elo se lee antes de mirar el estado: así no hay esperas entre el chequeo y el guardado.
+    const elos = await declaredElos(this.env.DB, [body.creator.userId], category);
+    if (await this.load()) return fail('already_exists');
+    const state = createLiveGame({ ...body, creator: { ...body.creator, elo: elos[body.creator.userId] }, now });
+    await this.commit(state, now);
+    return json({ ok: true, game: viewOf(state, now) });
+  }
+
+  private async join(body: JoinBody): Promise<Response> {
+    const first = await this.load();
+    if (!first) return fail('not_found');
+    const ids = [body.userId, first.players.white?.userId ?? first.players.black?.userId ?? ''];
+    const elos = await declaredElos(this.env.DB, ids, first.category);
+    // Se vuelve a leer: durante la consulta a D1 pudo entrar otra persona.
+    const state = await this.load();
+    if (!state) return fail('not_found');
+    const now = this.deps.now();
+    const result = joinLiveGame(state, { userId: body.userId, username: body.username }, elos, now);
+    if (!result.ok) return fail(result.error);
+    await this.commit(result.state, now);
+    return json({ ok: true, game: viewOf(result.state, now) });
+  }
+
+  private async view(): Promise<Response> {
+    const loaded = await this.load();
+    if (!loaded) return fail('not_found');
+    const now = this.deps.now();
+    const { state, changed } = settle(loaded, now);
+    if (changed) await this.commit(state, now);
+    return json({ ok: true, game: viewOf(state, now) });
+  }
+
+  private async upgrade(request: Request): Promise<Response> {
+    if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') return fail('upgrade_required');
+    if (!(await this.load())) return fail('not_found');
+    const pair = new WebSocketPair();
+    await this.connect(pair[1] as unknown as RoomSocket, request.headers.get(USER_HEADER));
+    return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+
+  /** Acepta el socket con hibernación y le manda el estado completo. */
+  async connect(ws: RoomSocket, userId: string | null): Promise<void> {
+    this.ctx.acceptWebSocket(ws);
+    ws.serializeAttachment({ userId });
+    const loaded = await this.load();
+    if (!loaded) return this.send(ws, { type: 'error', code: 'not_found' });
+    const now = this.deps.now();
+    const { state, changed } = settle(loaded, now);
+    if (changed) await this.commit(state, now);
+    this.send(ws, { type: 'state', game: viewOf(state, now) });
+  }
+
+  async webSocketMessage(ws: RoomSocket, message: string | ArrayBuffer): Promise<void> {
+    const parsed = parseClientMessage(typeof message === 'string' ? message : null);
+    if (!parsed.ok) return this.send(ws, { type: 'error', code: parsed.error });
+    const loaded = await this.load();
+    if (!loaded) return this.send(ws, { type: 'error', code: 'not_found' });
+    const attachment = ws.deserializeAttachment() as { userId?: string | null } | null;
+    const now = this.deps.now();
+    const result = applyAction(loaded, attachment?.userId ?? null, parsed.value, now);
+    if (result.ok) {
+      await this.commit(result.state, now);
+      return;
+    }
+    this.send(ws, { type: 'error', code: result.error });
+    // El estado asentado (plazo vencido o bandera caída) se guarda y se difunde.
+    if (result.state !== loaded) await this.commit(result.state, now);
+    else this.send(ws, { type: 'state', game: viewOf(result.state, now) });
+  }
+
+  webSocketClose(ws: RoomSocket): void {
+    try {
+      ws.close(1000, 'closed');
+    } catch {
+      // Ya estaba cerrado: no hay nada que hacer.
+    }
+  }
+
+  async alarm(): Promise<void> {
+    const loaded = await this.load();
+    if (!loaded) return;
+    const now = this.deps.now();
+    const { state, changed } = settle(loaded, now);
+    if (changed) await this.commit(state, now);
+    else await this.afterChange(state, now);
+  }
+
+  /** Guarda, difunde, registra si terminó y reprograma la alarma. */
+  private async commit(state: LiveGameState, now: number): Promise<void> {
+    await this.ctx.storage.put(STATE_KEY, state);
+    this.broadcast(state, now);
+    await this.afterChange(state, now);
+  }
+
+  private async afterChange(state: LiveGameState, now: number): Promise<void> {
+    const over = state.status === 'finished' || state.status === 'aborted';
+    let recorded = state.recorded;
+    if (over && !recorded) {
+      try {
+        await recordGame(this.env.DB, state);
+        recorded = true;
+        await this.ctx.storage.put(STATE_KEY, { ...state, recorded: true });
+      } catch (error) {
+        console.error('game: no se pudo registrar la partida en D1', state.id, error);
+      }
+    }
+    const deadline = over ? (recorded ? null : now + RECORD_RETRY_MS) : nextDeadline(state, now);
+    if (deadline === null) await this.ctx.storage.deleteAlarm();
+    else await this.ctx.storage.setAlarm(deadline);
+  }
+
+  private broadcast(state: LiveGameState, now: number): void {
+    const message: ServerMessage = { type: 'state', game: viewOf(state, now) };
+    for (const ws of this.ctx.getWebSockets()) this.send(ws, message);
+  }
+
+  private send(ws: RoomSocket, message: ServerMessage): void {
+    try {
+      ws.send(JSON.stringify(message));
+    } catch {
+      // Socket que se cerró entre medio: se limpia solo en webSocketClose.
+    }
+  }
+}

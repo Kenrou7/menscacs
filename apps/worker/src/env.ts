@@ -1,20 +1,24 @@
 export interface Env {
   DB: D1Database;
+  GAME: DurableObjectNamespace;
   APP_ENV: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
 }
 
-/** Lo que los tests reemplazan: red y reloj. */
+/** Lo que los tests reemplazan: red, reloj y azar. */
 export interface Deps {
   fetch: typeof fetch;
   /** Milisegundos desde la época. */
   now: () => number;
+  /** Número en [0, 1), como Math.random. */
+  random: () => number;
 }
 
 export const defaultDeps: Deps = {
   fetch: (input, init) => fetch(input, init),
   now: () => Date.now(),
+  random: () => Math.random(),
 };
 
 /** El ingreso de prueba existe únicamente con `APP_ENV=local` (wrangler dev y CI). */
