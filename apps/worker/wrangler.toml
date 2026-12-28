@@ -1,3 +1,32 @@
+# Producción (nivel superior). El entorno de prueba es [env.dev].
+# El Worker no se expone por su cuenta: solo lo alcanza la Pages Function por service binding.
 name = "menscacs-api"
 main = "src/index.ts"
 compatibility_date = "2025-06-01"
+workers_dev = false
+preview_urls = false
+
+[vars]
+APP_ENV = "production"
+
+# Los database_id son marcadores: scripts/deploy/prepare.mjs los reemplaza en el deploy
+# por los ids reales (busca o crea la base por nombre).
+[[d1_databases]]
+binding = "DB"
+database_name = "menscacs"
+database_id = "00000000-0000-0000-0000-000000000001"
+migrations_dir = "migrations"
+
+[env.dev]
+name = "menscacs-api-dev"
+workers_dev = false
+preview_urls = false
+
+[env.dev.vars]
+APP_ENV = "dev"
+
+[[env.dev.d1_databases]]
+binding = "DB"
+database_name = "menscacs-dev"
+database_id = "00000000-0000-0000-0000-000000000002"
+migrations_dir = "migrations"

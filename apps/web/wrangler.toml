@@ -1,7 +1,15 @@
+# Pages: la rama `main` es producción y las demás (`dev`) son preview.
+# Cada entorno reenvía /api/* a su propio Worker por service binding.
 name = "menscacs"
 pages_build_output_dir = "dist"
 compatibility_date = "2025-06-01"
 
-[[services]]
+[env.production]
+[[env.production.services]]
 binding = "API"
 service = "menscacs-api"
+
+[env.preview]
+[[env.preview.services]]
+binding = "API"
+service = "menscacs-api-dev"
