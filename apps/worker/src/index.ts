@@ -1,9 +1,12 @@
 import { handleAccount } from './account';
 import { handleAuth } from './auth';
 import { defaultDeps, type Deps, type Env } from './env';
+import { GameRoom } from './game/room';
+import { handleGames } from './games';
 import { json } from './http';
 
 export type { Env };
+export { GameRoom };
 
 async function health(env: Env): Promise<Response> {
   try {
@@ -49,6 +52,10 @@ export async function handleRequest(request: Request, env: Env, deps: Deps = def
   }
   if (pathname.startsWith('/api/account/')) {
     const response = await handleAccount(request, env, deps);
+    if (response) return response;
+  }
+  if (pathname === '/api/games' || pathname.startsWith('/api/games/')) {
+    const response = await handleGames(request, env, deps);
     if (response) return response;
   }
   if (request.method === 'GET') {

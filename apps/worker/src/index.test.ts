@@ -4,6 +4,7 @@ import worker, { attachEcho, handleRequest, type Env } from './index';
 function fakeEnv(fail = false): Env {
   return {
     APP_ENV: 'dev',
+    GAME: {} as unknown as DurableObjectNamespace,
     DB: {
       prepare: () => ({
         first: () => (fail ? Promise.reject(new Error('boom')) : Promise.resolve({ ok: 1 })),

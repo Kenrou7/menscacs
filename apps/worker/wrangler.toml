@@ -17,6 +17,15 @@ database_name = "menscacs"
 database_id = "00000000-0000-0000-0000-000000000001"
 migrations_dir = "migrations"
 
+# Un Durable Object por partida. El plan gratis exige clases con SQLite.
+[[durable_objects.bindings]]
+name = "GAME"
+class_name = "GameRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["GameRoom"]
+
 [env.dev]
 name = "menscacs-api-dev"
 workers_dev = false
@@ -30,3 +39,12 @@ binding = "DB"
 database_name = "menscacs-dev"
 database_id = "00000000-0000-0000-0000-000000000002"
 migrations_dir = "migrations"
+
+# Los bindings y migraciones de Durable Objects no se heredan en [env.dev].
+[[env.dev.durable_objects.bindings]]
+name = "GAME"
+class_name = "GameRoom"
+
+[[env.dev.migrations]]
+tag = "v1"
+new_sqlite_classes = ["GameRoom"]
