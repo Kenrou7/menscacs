@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "wrangler dev --var APP_ENV:local",
+    "migrate:local": "wrangler d1 migrations apply menscacs --local",
     "build": "wrangler deploy --dry-run --outdir dist",
     "typecheck": "tsc --noEmit"
   },

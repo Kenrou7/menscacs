@@ -1,0 +1,4 @@
+# Copiá este archivo como .dev.vars (está en .gitignore) y completá los valores.
+# Sin ellos el Worker anda igual, pero el botón de Google queda deshabilitado.
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
