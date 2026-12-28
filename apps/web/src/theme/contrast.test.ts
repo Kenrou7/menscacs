@@ -42,6 +42,8 @@ describe.each([
     ['accent', 'bg'],
     ['accent', 'surface'],
     ['accent-fg', 'accent'],
+    ['sq-light-fg', 'sq-light'],
+    ['sq-dark-fg', 'sq-dark'],
   ])('texto %s sobre %s llega a 4.5', (a, b) => {
     expect(ratio(a, b)).toBeGreaterThanOrEqual(4.5);
   });
@@ -50,6 +52,14 @@ describe.each([
     ['focus', 'bg'],
     ['focus', 'surface'],
     ['border-strong', 'bg'],
+    ['piece-white', 'sq-dark'],
+    ['piece-black', 'sq-dark'],
+    ['piece-black', 'sq-light'],
+    ['piece-white-line', 'sq-light'],
+    ['piece-white-line', 'sq-dark'],
+    ['board-hint', 'sq-light'],
+    ['board-hint', 'sq-dark'],
+    ['board-check', 'board-check-gap'],
   ])('elemento %s sobre %s llega a 3', (a, b) => {
     expect(ratio(a, b)).toBeGreaterThanOrEqual(3);
   });
