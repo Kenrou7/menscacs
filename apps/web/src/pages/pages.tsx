@@ -1,0 +1,34 @@
+import type { ReactNode } from 'react';
+import type { MessageKey } from '../i18n';
+import type { RouteName } from '../router/routes';
+import { Home } from './Home';
+import { NotFound } from './NotFound';
+import { Placeholder } from './Placeholder';
+import { Settings } from './Settings';
+
+interface Page {
+  titleKey: MessageKey;
+  element: ReactNode;
+}
+
+function placeholder(titleKey: MessageKey): Page {
+  return { titleKey, element: <Placeholder titleKey={titleKey} /> };
+}
+
+/** Qué se muestra en cada ruta. */
+export const PAGES: Record<RouteName, Page> = {
+  home: { titleKey: 'app.name', element: <Home /> },
+  play: placeholder('page.play.title'),
+  challenge: placeholder('page.challenge.title'),
+  game: placeholder('page.game.title'),
+  analysis: placeholder('page.analysis.title'),
+  tournaments: placeholder('page.tournaments.title'),
+  tournamentNew: placeholder('page.tournamentNew.title'),
+  tournament: placeholder('page.tournament.title'),
+  player: placeholder('page.player.title'),
+  settings: { titleKey: 'page.settings.title', element: <Settings /> },
+  login: placeholder('page.login.title'),
+  onboarding: placeholder('page.onboarding.title'),
+  privacy: placeholder('page.privacy.title'),
+  notFound: { titleKey: 'page.notFound.title', element: <NotFound /> },
+};

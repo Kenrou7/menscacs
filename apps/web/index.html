@@ -4,7 +4,30 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Menscacs</title>
+    <script>
+      // Se ejecuta antes de pintar para que no haya parpadeo de tema ni de idioma.
+      // Debe mantenerse equivalente a src/theme/theme.ts (parseThemePreference y
+      // resolveTheme) y a parseLocale de src/i18n/index.ts.
+      (function () {
+        var theme = null;
+        var locale = null;
+        try {
+          theme = localStorage.getItem('menscacs.theme');
+          locale = localStorage.getItem('menscacs.locale');
+        } catch (e) {
+          // Sin acceso al almacenamiento (modo privado, bloqueo): valen los valores por defecto.
+        }
+        var dark =
+          theme === 'dark' ||
+          (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var root = document.documentElement;
+        root.dataset.theme = dark ? 'dark' : 'light';
+        root.style.colorScheme = dark ? 'dark' : 'light';
+        root.lang = locale === 'en' ? 'en' : 'es';
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

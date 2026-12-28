@@ -113,6 +113,7 @@ Ejemplos con base de 5 min y valores por defecto (son tests obligatorios):
 - Funciona bien en computadora y celular (desde 360 px). En celular el tablero ocupa el ancho disponible y no se mueve la página al arrastrar.
 - **Tema:** claro, oscuro o el del sistema (por defecto).
 - **Idiomas:** español argentino (voseo) por defecto, sin importar el idioma del navegador, e inglés. Ningún texto va escrito en los componentes; un test controla que los dos idiomas tengan las mismas claves.
+- **Preferencias en el navegador** *(supuesto)*: tema (`menscacs.theme`) e idioma (`menscacs.locale`) se guardan en `localStorage`, funcionan sin cuenta y se aplican antes de pintar para que no haya parpadeo.
 - **URLs en inglés:** `/`, `/play`, `/challenge/:id`, `/game/:id`, `/game/:id/analysis`, `/tournaments`, `/tournaments/new`, `/tournaments/:id`, `/player/:username`, `/settings`, `/login`, `/onboarding`, `/privacy`.
 - **Accesibilidad:** teclado, foco visible, contraste AA, jugadas anunciadas a lectores de pantalla y nada que dependa solo del color.
 - Sonidos de jugada, captura, jaque, poco tiempo y final, con opción de silenciar.
