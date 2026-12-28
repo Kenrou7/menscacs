@@ -1,0 +1,17 @@
+.agent.lock
+.agent-idle.json
+agent.log
+wip/
+node_modules/
+dist/
+build/
+coverage/
+.wrangler/
+.env
+.env.*
+!.env.example
+.dev.vars
+playwright-report/
+test-results/
+*.tsbuildinfo
+.DS_Store

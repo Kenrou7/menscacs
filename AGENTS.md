@@ -1,0 +1,130 @@
+# Menscacs · especificaciones
+
+Plataforma sencilla de ajedrez online, al estilo de chess.com o lichess: partidas con reloj o por correspondencia, torneos y revisión de partidas. Sin motor de análisis.
+
+**Este archivo es la fuente única de las especificaciones y está vivo.** Si una carta agrega o cambia una regla, el mismo PR lo actualiza. Si una carta contradice este archivo, gana la carta. Lo marcado con *(supuesto)* lo definió el agente y el dueño lo puede cambiar.
+
+## Proyecto
+
+- Lo desarrolla un agente con kanbot en modo `train`. Tablero: https://trello.com/b/1TER1eDh/menscacs. Configuración: `.agent/config.toml`.
+- `main` es producción (https://menscacs.pages.dev) y `dev` es el entorno de prueba (https://dev.menscacs.pages.dev).
+- El repo es público: nada de secretos ni datos personales en código, commits, PRs o capturas.
+- **Nombre:** siempre "Menscacs". Está prohibida la palabra `mens` + `a` suelta, y también pegada a "jedrez", en cualquier capitalización: código, textos, commits, PRs, cartas y rutas absolutas de la máquina. Dentro de otra palabra ("mensaje") está bien. `npm run check` lo controla, y el control tampoco la escribe literal.
+
+## Arquitectura
+
+- Monorepo con npm workspaces, TypeScript strict, Node 22.
+  - `packages/core`: lógica pura, sin red ni DOM: reglas, relojes, handicap, emparejamientos, desempates, árbol de variantes, PGN. La usan la web y el servidor.
+  - `apps/web`: React + Vite, publicado en Cloudflare Pages.
+  - `apps/worker`: Cloudflare Worker con la API, Durable Objects y migraciones de D1 (`apps/worker/migrations/`).
+- **Mismo origen:** una Pages Function en `/api/*` reenvía (HTTP y WebSocket) al Worker por service binding. Así la cookie de sesión es de primera parte y anda en Safari. El Worker no se expone por su cuenta.
+- **Durable Objects:** uno por partida (jugadas, reloj, conexiones; alarma para la caída de bandera) y uno por torneo (rondas y descansos). Usar WebSocket Hibernation.
+- **D1:** usuarios, sesiones, índice e historial de partidas, torneos y análisis guardados. Entornos separados para dev y producción.
+- **El servidor manda:** valida cada jugada, lleva el reloj y decide el resultado. El cliente solo anticipa lo visual.
+- Reglas con `chess.js`. El tablero, con `react-chessboard` o propio. No sumar dependencias GPL (como chessground) sin preguntar.
+- Apuntar al plan gratis de Cloudflare: evitar polling y escrituras a D1 por jugada. Todo costo nuevo es pregunta.
+
+## Cuentas
+
+- Ingreso solo con Google. El ingreso con código por mail queda para cuando haya dominio propio.
+- Para jugar o crear torneos hace falta cuenta. Para mirar, no.
+- Al primer ingreso se elige nombre de usuario: 3 a 20 caracteres (letras, números, `_`, `-`), único sin distinguir mayúsculas, y no se cambia *(supuesto)*. El mail nunca se muestra.
+- Ingreso de prueba sin Google solo en local y CI. En dev y producción no puede existir.
+- **Elo declarado:** opcional, uno por categoría, entre 100 y 3500; se confía en el usuario. Sin cargar vale **1200**. Se edita en la configuración. No cambia con los resultados.
+
+## Ritmos de juego
+
+Toda partida tiene control de tiempo.
+
+- **Con reloj:** base de 1 a 180 min e incremento de 0 a 30 s por jugada.
+- **Por correspondencia:** de 1 a 14 días por jugada; el plazo se renueva en cada una.
+
+| Categoría | Español | Inglés | Duración estimada (base + 40 × incremento) |
+|---|---|---|---|
+| `bullet` | Bala | Bullet | menos de 3 min |
+| `blitz` | Blitz | Blitz | de 3 a menos de 8 min |
+| `rapid` | Rápida | Rapid | de 8 a menos de 25 min |
+| `classical` | Clásica | Classical | 25 min o más |
+| `correspondence` | Por correspondencia | Correspondence | días por jugada |
+
+## Handicap de tiempo
+
+Opcional, apagado por defecto *(supuesto)*. Lo configura quien crea la partida o el torneo. Compensa la diferencia de Elo sacándole tiempo base al de más Elo.
+
+- Parámetros: **porcentaje por escalón** (por defecto 20%) y **puntos de Elo por escalón** (por defecto 200).
+- `escalones = piso(diferencia / puntos)` y `descuento = mínimo(80%, escalones × porcentaje)`. El tope de 80% vale siempre.
+- El de más Elo juega con `base × (1 − descuento)`; el otro, con la base completa. El incremento es igual para los dos *(supuesto)*.
+- Se usa el Elo de la categoría que da el tiempo sin descuento. Queda fijo al empezar la partida o el torneo.
+- Antes de aceptar se ve con cuánto tiempo juega cada uno.
+- No se aplica por correspondencia *(supuesto)*.
+
+Ejemplos con base de 5 min y valores por defecto (son tests obligatorios):
+
+| Elo | Tiempos |
+|---|---|
+| 2000 y 1900 | 5 y 5 min |
+| 2000 y 1800 | 4 y 5 min |
+| 2000 y 1200 | 1 y 5 min |
+| 2400 y 1200 | 1 y 5 min |
+
+## Partidas
+
+- Ajedrez estándar. Coordenadas a-h y 1-8 siempre visibles.
+- **Cómo se arman:** link de invitación, desafío a un usuario o lista de partidas abiertas. Color: blancas, negras o al azar.
+- **Registro:** jugadores, jugadas con su tiempo, ritmo, handicap, resultado y motivo. Son públicas por link, también en vivo.
+- **Abandono:** en cualquier momento, con confirmación.
+- **Tablas por acuerdo:** se ofrecen junto con la propia jugada; la oferta vale hasta que el rival acepte, rechace o mueva.
+- **Tablas por reclamo:** triple repetición y 50 jugadas.
+- **Tablas automáticas:** ahogado, material insuficiente, quíntuple repetición y 75 jugadas (el jaque mate tiene prioridad).
+- **Tiempo:** pierde quien se queda sin tiempo, salvo que el rival no tenga material para dar mate: entonces son tablas.
+- **Primera jugada en partidas sueltas con reloj:** 30 s para hacerla; si no, la partida se anula. Los relojes corren desde la segunda *(supuesto)*.
+- **Mover:** arrastrando o tocando origen y destino. Al coronar se elige la pieza.
+- **Premove:** una jugada anticipada en partidas con reloj. Se ejecuta apenas llega la del rival, sin demora visible, y se cancela si ya no es legal.
+- **Correspondencia:** cada jugada se confirma antes de enviarla. La portada muestra en cuáles te toca.
+- **Reconexión:** automática; el reloj sigue corriendo.
+- **Revancha:** mismas condiciones y colores invertidos.
+
+## Revisión y análisis
+
+- Lista de jugadas con figuras (♘f3), clic para ir a cualquiera, → siguiente, ← anterior, inicio y fin. En celular, botones y gesto horizontal. El PGN usa siempre la notación estándar en inglés.
+- **Variantes en árbol:** mover algo distinto crea una rama sin borrar la original. Hay ramas dentro de ramas, se salta entre todas desde la lista y ←/→ recorren la rama actual. Repetir una jugada que ya existe entra en su rama, no la duplica.
+- **Se guardan:** cada usuario con cuenta conserva su árbol por partida, privado, como un solo documento, agrupando los cambios antes de guardar y con tope de tamaño. Sin cuenta, dura lo que dura la página.
+- **Partida con reloj en curso:** nadie puede analizarla. Solo se repasan las jugadas ya hechas.
+- **Partida por correspondencia en curso:** se puede abrir aparte un tablero de análisis. Nada de lo que se mueva ahí se envía a la partida.
+
+## Torneos
+
+- Cualquier usuario crea uno y queda como organizador. Cada torneo tiene su link, con todas sus partidas.
+- **Puntaje:** 1 por ganar, ½ por empatar, 0 por perder.
+- **Sistemas:** americano (todos contra todos, a una o dos vueltas) y suizo (cantidad de rondas configurable). Sin eliminación directa.
+- **Siempre en vivo y con reloj:** al terminar todas las partidas de una ronda empieza la siguiente, tras un descanso de 0 a 5 min que fija el organizador.
+- El reloj de las blancas corre desde el inicio de la ronda: quien no se presenta pierde por tiempo.
+- **Inscripción:** por link, hasta que el organizador la cierre o empiece el torneo. El organizador puede sacar jugadores.
+- **Orden inicial:** por Elo declarado de la categoría del torneo, fijo al empezar.
+- **Suizo:** no se repiten rivales, se empareja por puntaje y se equilibran colores. Con cantidad impar, el libre suma 1 punto y nadie lo recibe dos veces. No se presenta como sistema homologado por FIDE.
+- **Americano con cantidad impar:** el que descansa no suma.
+- **Retiros:** en suizo no se lo empareja más. En americano, si jugó al menos la mitad, pierde las que faltan; si no, se anulan las suyas en la tabla, pero siguen registradas *(supuesto)*.
+- **Desempates:** americano, resultado entre ellos y después Sonneborn-Berger. Suizo, Buchholz y después Sonneborn-Berger. Si sigue la igualdad, comparten puesto.
+- **Correcciones:** el organizador puede corregir un resultado; queda registrado quién, cuándo y qué cambió. No rehace rondas ya emparejadas.
+
+## Interfaz
+
+- Funciona bien en computadora y celular (desde 360 px). En celular el tablero ocupa el ancho disponible y no se mueve la página al arrastrar.
+- **Tema:** claro, oscuro o el del sistema (por defecto).
+- **Idiomas:** español argentino (voseo) por defecto, sin importar el idioma del navegador, e inglés. Ningún texto va escrito en los componentes; un test controla que los dos idiomas tengan las mismas claves.
+- **URLs en inglés:** `/`, `/play`, `/challenge/:id`, `/game/:id`, `/game/:id/analysis`, `/tournaments`, `/tournaments/new`, `/tournaments/:id`, `/player/:username`, `/settings`, `/login`, `/onboarding`, `/privacy`.
+- **Accesibilidad:** teclado, foco visible, contraste AA, jugadas anunciadas a lectores de pantalla y nada que dependa solo del color.
+- Sonidos de jugada, captura, jaque, poco tiempo y final, con opción de silenciar.
+
+## Convenciones
+
+- `npm run check` = lint + tipos + tests + control de nombre. `npm run build` = web y worker.
+- Lógica de juego en `packages/core`, con tests. Reloj y azar siempre inyectados.
+- Mensajes de API y WebSocket con esquema compartido y validados en el servidor.
+- Las migraciones de D1 solo agregan archivos: nunca se edita una ya aplicada.
+- Flujos de pantalla con Playwright, en tamaño computadora y celular.
+- Las dependencias entre cartas van en la descripción: `Depende de: NN, NN`.
+
+## Más adelante (Backlog)
+
+Ranking propio con Elo calculado, chat, notificaciones, e ingreso con código por mail con dominio propio.
