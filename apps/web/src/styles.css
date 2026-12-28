@@ -241,6 +241,16 @@ h1:focus {
   font: inherit;
 }
 
+.field-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.field-row input {
+  flex: 1;
+  min-width: 0;
+}
+
 .hint {
   margin: 0;
   color: var(--muted);

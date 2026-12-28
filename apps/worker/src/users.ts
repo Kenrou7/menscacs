@@ -1,4 +1,12 @@
-import { normalizeUsername, resolveDeclaredElo, isTimeCategory, type DeclaredElo, type SessionInfo } from '@menscacs/core';
+import {
+  isTimeCategory,
+  normalizeUsername,
+  resolveDeclaredElo,
+  validatePreferences,
+  type DeclaredElo,
+  type SessionInfo,
+  type StoredPreferences,
+} from '@menscacs/core';
 import { randomToken } from './crypto';
 
 export interface UserProfile {
@@ -93,6 +101,22 @@ export async function loadEloMap(db: D1Database, userId: string): Promise<Declar
   return elo;
 }
 
+/** Solo lo que el usuario guardó; las columnas en NULL no aparecen. */
+export async function loadPreferences(db: D1Database, userId: string): Promise<StoredPreferences> {
+  const row = await db
+    .prepare('SELECT theme, locale, sound FROM user_preferences WHERE user_id = ?1')
+    .bind(userId)
+    .first<{ theme: string | null; locale: string | null; sound: number | null }>();
+  if (!row) return {};
+  // Los valores pasaron por validatePreferences al guardarse; se revalidan por si la fila se tocó a mano.
+  const parsed = validatePreferences({
+    ...(row.theme === null ? {} : { theme: row.theme }),
+    ...(row.locale === null ? {} : { locale: row.locale }),
+    ...(row.sound === null ? {} : { sound: row.sound === 1 }),
+  });
+  return parsed.ok ? parsed.value : {};
+}
+
 /** La respuesta pública de sesión: sin mail ni ids internos. */
 export async function buildSessionInfo(
   db: D1Database,
@@ -100,6 +124,7 @@ export async function buildSessionInfo(
   flags: { googleEnabled: boolean; testLoginEnabled: boolean },
 ): Promise<SessionInfo> {
   if (!user) return { user: null, ...flags };
-  const elo = resolveDeclaredElo(await loadEloMap(db, user.id));
-  return { user: { username: user.username, elo }, ...flags };
+  const declaredElo = await loadEloMap(db, user.id);
+  const preferences = await loadPreferences(db, user.id);
+  return { user: { username: user.username, elo: resolveDeclaredElo(declaredElo), declaredElo, preferences }, ...flags };
 }

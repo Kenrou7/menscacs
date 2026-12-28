@@ -25,7 +25,7 @@ describe('buildUsernameRequest', () => {
 
 describe('errorMessageKey', () => {
   it('cada código de error tiene su mensaje', () => {
-    for (const code of ['invalid_username', 'invalid_elo', 'username_taken', 'unauthorized', 'unexpected'] as const) {
+    for (const code of ['invalid_username', 'invalid_elo', 'invalid_preferences', 'username_taken', 'unauthorized', 'unexpected'] as const) {
       expect(messages.es[errorMessageKey(code)]).toBeTruthy();
     }
   });

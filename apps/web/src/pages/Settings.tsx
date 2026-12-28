@@ -1,47 +1,61 @@
-import { LOCALES, useI18n, type MessageKey } from '../i18n';
-import { THEME_PREFERENCES } from '../theme/theme';
-import { useTheme } from '../theme/useTheme';
+import type { ReactNode } from 'react';
+import { EloSection } from '../components/EloSection';
+import { Link } from '../components/Link';
+import { PreferencesSection } from '../components/PreferencesSection';
+import { useI18n } from '../i18n';
+import { useSession } from '../session/useSession';
+
+/** El Elo solo se carga con cuenta; el resto de la pantalla anda siempre. */
+function AccountSection() {
+  const { t } = useI18n();
+  const session = useSession();
+
+  let content: ReactNode;
+  if (session.status === 'loading') {
+    content = <p>{t('session.loading')}</p>;
+  } else if (session.status === 'error') {
+    content = <p role="alert">{t('session.loadError')}</p>;
+  } else if (!session.info.user) {
+    content = (
+      <>
+        <p>{t('settings.local.note')}</p>
+        <p>{t('settings.local.login')}</p>
+        <div className="actions">
+          <Link to="/login" className="button">
+            {t('nav.login')}
+          </Link>
+        </div>
+      </>
+    );
+  } else if (!session.info.user.username) {
+    content = (
+      <>
+        <p>{t('settings.elo.needName')}</p>
+        <div className="actions">
+          <Link to="/onboarding" className="button">
+            {t('settings.elo.chooseName')}
+          </Link>
+        </div>
+      </>
+    );
+  } else {
+    return (
+      <>
+        <p>{t('settings.synced.note')}</p>
+        <EloSection declared={session.info.user.declaredElo} />
+      </>
+    );
+  }
+  return <section className="card">{content}</section>;
+}
 
 export function Settings() {
-  const { t, locale, setLocale } = useI18n();
-  const { preference, setPreference } = useTheme();
-
+  const { t } = useI18n();
   return (
     <>
       <h1>{t('page.settings.title')}</h1>
-      <section className="card" aria-labelledby="appearance-title">
-        <h2 id="appearance-title">{t('settings.appearance')}</h2>
-        <fieldset>
-          <legend>{t('settings.theme')}</legend>
-          {THEME_PREFERENCES.map((value) => (
-            <label key={value} className="choice">
-              <input
-                type="radio"
-                name="theme"
-                value={value}
-                checked={preference === value}
-                onChange={() => setPreference(value)}
-              />
-              {t(`settings.theme.${value}` satisfies MessageKey)}
-            </label>
-          ))}
-        </fieldset>
-        <fieldset>
-          <legend>{t('settings.language')}</legend>
-          {LOCALES.map((value) => (
-            <label key={value} className="choice">
-              <input
-                type="radio"
-                name="language"
-                value={value}
-                checked={locale === value}
-                onChange={() => setLocale(value)}
-              />
-              {t(`settings.language.${value}` satisfies MessageKey)}
-            </label>
-          ))}
-        </fieldset>
-      </section>
+      <PreferencesSection />
+      <AccountSection />
     </>
   );
 }

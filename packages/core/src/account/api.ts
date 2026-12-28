@@ -1,11 +1,19 @@
 import type { TimeCategory } from '../categories';
 import type { DeclaredElo } from '../clock/handicap';
-import { validateDeclaredElo } from './elo';
+import { isTimeCategory, isValidDeclaredElo, validateDeclaredElo } from './elo';
+import { validatePreferences, type StoredPreferences } from './preferences';
 import { validateUsername } from './username';
 
 /** Lo que el servidor cuenta de la sesión. Nunca incluye el mail. */
 export interface SessionInfo {
-  user: { username: string | null; elo: Record<TimeCategory, number> } | null;
+  user: {
+    username: string | null;
+    /** Elo resuelto: lo cargado o 1200. */
+    elo: Record<TimeCategory, number>;
+    /** Solo lo cargado, para distinguir "sin cargar" de un 1200 elegido. */
+    declaredElo: DeclaredElo;
+    preferences: StoredPreferences;
+  } | null;
   googleEnabled: boolean;
   testLoginEnabled: boolean;
 }
@@ -14,6 +22,7 @@ export type AuthErrorCode =
   | 'invalid_body'
   | 'invalid_username'
   | 'invalid_elo'
+  | 'invalid_preferences'
   | 'invalid_name'
   | 'username_taken'
   | 'username_already_set'
@@ -27,6 +36,12 @@ export type ParseResult<T> = { ok: true; value: T } | { ok: false; error: AuthEr
 export interface UsernameRequest {
   username: string;
   elo: DeclaredElo;
+}
+
+/** `null` en una categoría borra el Elo cargado (vuelve a 1200). Lo que no viene no se toca. */
+export interface SettingsRequest {
+  elo?: Partial<Record<TimeCategory, number | null>>;
+  preferences?: StoredPreferences;
 }
 
 export interface TestLoginRequest {
@@ -56,4 +71,28 @@ export function parseTestLoginRequest(body: unknown): ParseResult<TestLoginReque
   if (record.name === undefined) return { ok: true, value: {} };
   if (typeof record.name !== 'string') return { ok: false, error: 'invalid_name' };
   return { ok: true, value: { name: record.name } };
+}
+
+export function parseSettingsRequest(body: unknown): ParseResult<SettingsRequest> {
+  const record = asRecord(body);
+  if (!record) return { ok: false, error: 'invalid_body' };
+  const value: SettingsRequest = {};
+  if (record.elo !== undefined) {
+    const eloRecord = asRecord(record.elo);
+    if (!eloRecord) return { ok: false, error: 'invalid_elo' };
+    const elo: Partial<Record<TimeCategory, number | null>> = {};
+    for (const [category, item] of Object.entries(eloRecord)) {
+      if (!isTimeCategory(category) || (item !== null && !isValidDeclaredElo(item))) {
+        return { ok: false, error: 'invalid_elo' };
+      }
+      elo[category] = item;
+    }
+    value.elo = elo;
+  }
+  if (record.preferences !== undefined) {
+    const preferences = validatePreferences(record.preferences);
+    if (!preferences.ok) return preferences;
+    value.preferences = preferences.value;
+  }
+  return { ok: true, value };
 }
