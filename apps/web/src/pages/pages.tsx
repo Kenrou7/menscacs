@@ -2,7 +2,9 @@ import type { ReactNode } from 'react';
 import type { MessageKey } from '../i18n';
 import type { RouteName } from '../router/routes';
 import { Home } from './Home';
+import { Login } from './Login';
 import { NotFound } from './NotFound';
+import { Onboarding } from './Onboarding';
 import { Placeholder } from './Placeholder';
 import { Settings } from './Settings';
 
@@ -27,8 +29,8 @@ export const PAGES: Record<RouteName, Page> = {
   tournament: placeholder('page.tournament.title'),
   player: placeholder('page.player.title'),
   settings: { titleKey: 'page.settings.title', element: <Settings /> },
-  login: placeholder('page.login.title'),
-  onboarding: placeholder('page.onboarding.title'),
+  login: { titleKey: 'page.login.title', element: <Login /> },
+  onboarding: { titleKey: 'page.onboarding.title', element: <Onboarding /> },
   privacy: placeholder('page.privacy.title'),
   notFound: { titleKey: 'page.notFound.title', element: <NotFound /> },
 };

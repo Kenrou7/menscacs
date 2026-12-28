@@ -1,5 +1,6 @@
 import { useState, type KeyboardEvent } from 'react';
 import { useI18n, type MessageKey } from '../i18n';
+import { AccountNav } from './AccountNav';
 import { Link } from './Link';
 import { Logo } from './Logo';
 
@@ -7,7 +8,6 @@ const NAV_ITEMS: readonly { to: string; label: MessageKey }[] = [
   { to: '/play', label: 'nav.play' },
   { to: '/tournaments', label: 'nav.tournaments' },
   { to: '/settings', label: 'nav.settings' },
-  { to: '/login', label: 'nav.login' },
 ];
 
 function isCurrent(pathname: string, to: string): boolean {
@@ -61,6 +61,7 @@ export function Header({ pathname }: { pathname: string }) {
                 </Link>
               </li>
             ))}
+            <AccountNav pathname={pathname} onNavigate={() => setOpen(false)} />
           </ul>
         </nav>
       </div>
