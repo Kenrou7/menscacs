@@ -1,4 +1,5 @@
 import {
+  mainRows,
   toFigurine,
   treeLines,
   type Cursor,
@@ -27,7 +28,7 @@ interface VariationListProps {
 /** A partir de este nivel las ramas dejan de sangrarse más: en 360 px no quedaría lugar para las jugadas. */
 const MAX_INDENT_DEPTH = 3;
 
-/** Lista de jugadas en árbol: la partida corre en línea y cada rama cuelga en un bloque con borde a la izquierda. */
+/** Lista de jugadas en árbol: la partida va en columnas (número · blancas · negras) y cada rama cuelga entre filas, en un bloque con borde a la izquierda. */
 export function VariationList({ tree, cursor, onSelect, onIntent, moves }: VariationListProps) {
   const { t } = useI18n();
   const items = useMemo(() => treeLines(tree), [tree]);
@@ -47,18 +48,19 @@ export function VariationList({ tree, cursor, onSelect, onIntent, moves }: Varia
     return () => document.removeEventListener('keydown', onKey);
   }, [onIntent]);
 
-  // Mantiene a la vista la jugada actual dentro de la lista, sin mover la página.
+  // Mantiene a la vista la jugada actual dentro de la lista, sin mover la página ni dejarla bajo el encabezado fijo.
   useEffect(() => {
     const list = listRef.current;
     const active = list?.querySelector<HTMLElement>('[aria-current="true"]');
     if (!list || !active) return;
-    if (active.offsetTop < list.scrollTop) list.scrollTop = active.offsetTop;
+    const head = list.querySelector<HTMLElement>('.var-head')?.offsetHeight ?? 0;
+    if (active.offsetTop - head < list.scrollTop) list.scrollTop = active.offsetTop - head;
     else if (active.offsetTop + active.offsetHeight > list.scrollTop + list.clientHeight) {
       list.scrollTop = active.offsetTop + active.offsetHeight - list.clientHeight;
     }
   }, [currentId]);
 
-  function move({ id, san, moveNumber, color, inGame, showNumber, ply }: MoveToken) {
+  function button({ id, san, moveNumber, inGame, ply }: MoveToken) {
     const spoken = announceMove(san, t);
     const spent = inGame ? moves[ply - 1]?.spentMs : undefined;
     const label =
@@ -66,31 +68,67 @@ export function VariationList({ tree, cursor, onSelect, onIntent, moves }: Varia
         ? t('analysis.moves.variation', { number: moveNumber, move: spoken })
         : t('analysis.moves.goto', { number: moveNumber, move: spoken, time: formatSpent(spent) });
     return (
-      <span key={id} className="var-move">
-        {showNumber && (
-          <span className="var-number" aria-hidden="true">
-            {moveNumber}
-            {color === 'white' ? '.' : '…'}
+      <button
+        key={id}
+        type="button"
+        className="move-button var-button"
+        data-node-id={id}
+        data-variation={inGame ? undefined : 'true'}
+        {...(inGame ? { 'data-ply': ply } : {})}
+        aria-current={currentId === id ? 'true' : undefined}
+        aria-label={label}
+        onClick={() => onSelect(id)}
+      >
+        {toFigurine(san)}
+        {spent !== undefined && (
+          <span className="move-time" data-testid="move-time">
+            {formatSpent(spent)}
           </span>
         )}
-        <button
-          type="button"
-          className="move-button var-button"
-          data-node-id={id}
-          data-variation={inGame ? undefined : 'true'}
-          {...(inGame ? { 'data-ply': ply } : {})}
-          aria-current={currentId === id ? 'true' : undefined}
-          aria-label={label}
-          onClick={() => onSelect(id)}
-        >
-          {toFigurine(san)}
-          {spent !== undefined && (
-            <span className="move-time" data-testid="move-time">
-              {formatSpent(spent)}
-            </span>
-          )}
-        </button>
+      </button>
+    );
+  }
+
+  /** Jugada dentro de una variante: texto corrido, con su número cuando corresponde. */
+  function move(token: MoveToken) {
+    return (
+      <span key={token.id} className="var-move">
+        {token.showNumber && (
+          <span className="var-number" aria-hidden="true">
+            {token.moveNumber}
+            {token.color === 'white' ? '.' : '…'}
+          </span>
+        )}
+        {button(token)}
       </span>
+    );
+  }
+
+  /** Lado vacío de una fila: "…" si la cortó un bloque de variantes, nada si es el final de la partida. */
+  function gap(cut: boolean) {
+    return (
+      <span className="var-gap" aria-hidden="true">
+        {cut ? '…' : ''}
+      </span>
+    );
+  }
+
+  function rows() {
+    const list = mainRows(items);
+    return list.map((row, index) =>
+      row.kind === 'branches' ? (
+        <div key={`b${index}`} className="var-branches">
+          {row.lines.map((branch, i) => line(branch, 1, `l${i}`))}
+        </div>
+      ) : (
+        <div key={`r${index}`} className="var-row">
+          <span className="var-row-number" aria-hidden="true">
+            {row.number}.
+          </span>
+          {row.white ? button(row.white) : gap(true)}
+          {row.black ? button(row.black) : gap(index < list.length - 1)}
+        </div>
+      ),
     );
   }
 
@@ -131,7 +169,12 @@ export function VariationList({ tree, cursor, onSelect, onIntent, moves }: Varia
         <p className="hint">{t('game.moves.empty')}</p>
       ) : (
         <div className="var-rows" ref={listRef}>
-          {line(items, 0, 'main')}
+          <div className="var-row var-head" aria-hidden="true">
+            <span />
+            <span>{t('player.white')}</span>
+            <span>{t('player.black')}</span>
+          </div>
+          {rows()}
         </div>
       )}
     </section>

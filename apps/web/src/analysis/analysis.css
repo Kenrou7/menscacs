@@ -3,7 +3,7 @@
   touch-action: pan-y;
 }
 
-/* Lista de jugadas en árbol: texto corrido que se parte en líneas; cada rama cuelga en un bloque con borde. */
+/* Lista de jugadas en árbol: la partida en columnas; cada rama cuelga entre filas, en texto corrido y con borde. */
 .var-rows {
   position: relative;
   max-height: 18rem;
@@ -12,6 +12,35 @@
   border: 1px solid var(--border);
   border-radius: 0.375rem;
   background: var(--surface);
+}
+
+/* Línea principal en columnas: número, blancas y negras. */
+.var-row {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr 1fr;
+  align-items: center;
+}
+
+.var-row-number,
+.var-gap {
+  padding-left: 0.5rem;
+  color: var(--muted);
+}
+
+/* Encabezado "Blancas / Negras": queda fijo arriba al desplazar la lista. */
+.var-head {
+  position: sticky;
+  top: -0.25rem;
+  z-index: 1;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.var-head span {
+  padding-left: 0.5rem;
 }
 
 .var-line {
