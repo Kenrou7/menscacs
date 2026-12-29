@@ -1,25 +1,5 @@
-import { test, expect, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
-
-const unique = (prefix: string): string => `${prefix}${Math.random().toString(36).slice(2, 8)}`;
-
-interface Seat {
-  page: Page;
-  context: BrowserContext;
-  name: string;
-}
-
-/** Un navegador aparte que respeta el tamaño del proyecto; con `login` ya tiene sesión de prueba. */
-async function newSeat(browser: Browser, info: TestInfo, prefix: string, login = true): Promise<Seat> {
-  const { baseURL, viewport, isMobile, hasTouch } = info.project.use;
-  const context = await browser.newContext({ baseURL, viewport, isMobile, hasTouch });
-  const page = await context.newPage();
-  const name = unique(prefix);
-  if (login) {
-    const response = await page.request.post('/api/auth/test-login', { data: { name } });
-    expect(response.ok()).toBe(true);
-  }
-  return { page, context, name };
-}
+import { test, expect } from '@playwright/test';
+import { newSeat, type Seat } from './seats';
 
 /** El creador arma una partida 3+2 con blancas y handicap por la pantalla; devuelve el id. */
 async function createInvite(host: Seat): Promise<string> {

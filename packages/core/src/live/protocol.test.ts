@@ -43,13 +43,34 @@ describe('parseCreateGameRequest', () => {
   it('arma el pedido con valores por defecto', () => {
     expect(parseCreateGameRequest({ timeControl: clock, color: 'black' })).toEqual({
       ok: true,
-      value: { timeControl: clock, color: 'black', handicap: null },
+      value: { timeControl: clock, color: 'black', handicap: null, opponent: null, listed: false },
     });
     expect(parseCreateGameRequest({ timeControl: clock })).toMatchObject({ ok: true, value: { color: 'random' } });
     expect(parseCreateGameRequest({ timeControl: clock, handicap: { percentPerStep: 20, eloPerStep: 200 } })).toMatchObject({
       ok: true,
       value: { handicap: { percentPerStep: 20, eloPerStep: 200 } },
     });
+  });
+
+  it('acepta un desafío por nombre o la publicación en la lista', () => {
+    expect(parseCreateGameRequest({ timeControl: clock, opponent: 'Beto_2' })).toMatchObject({
+      ok: true,
+      value: { opponent: 'Beto_2', listed: false },
+    });
+    expect(parseCreateGameRequest({ timeControl: clock, listed: true })).toMatchObject({
+      ok: true,
+      value: { opponent: null, listed: true },
+    });
+  });
+
+  it('rechaza desafíos mal armados', () => {
+    expect(parseCreateGameRequest({ timeControl: clock, opponent: 'a b' })).toEqual({ ok: false, error: 'invalid_opponent' });
+    expect(parseCreateGameRequest({ timeControl: clock, opponent: 7 })).toEqual({ ok: false, error: 'invalid_opponent' });
+    expect(parseCreateGameRequest({ timeControl: clock, opponent: 'beto', listed: true })).toEqual({
+      ok: false,
+      error: 'invalid_body',
+    });
+    expect(parseCreateGameRequest({ timeControl: clock, listed: 'si' })).toEqual({ ok: false, error: 'invalid_body' });
   });
 
   it('informa cada error', () => {

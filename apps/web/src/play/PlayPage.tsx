@@ -2,13 +2,15 @@ import { useState, type FormEvent } from 'react';
 import { Link } from '../components/Link';
 import { createGame } from '../game/api';
 import { useI18n, type MessageKey } from '../i18n';
+import { OpenGames } from '../lobby/OpenGames';
 import { navigate } from '../router/navigation';
 import { browserFetch } from '../session/api';
 import { loginPath, onboardingPath } from '../session/returnTo';
 import { useSession } from '../session/useSession';
 import { HandicapFields } from './HandicapFields';
 import { TimePicker } from './TimePicker';
-import { INITIAL_FORM, buildCreateRequest, type ColorChoice, type FormErrors, type PlayFormState } from './form';
+import { InviteFields } from './InviteFields';
+import { INITIAL_FORM, buildCreateRequest, createErrorKey, type ColorChoice, type FormErrors, type PlayFormState } from './form';
 
 const COLORS: readonly ColorChoice[] = ['random', 'white', 'black'];
 
@@ -54,7 +56,7 @@ function PlayForm() {
     setBusy(true);
     const result = await createGame(browserFetch, request.value);
     setBusy(false);
-    if (!result.ok) return setFailure(result.error === 'unauthorized' ? 'auth.error.unauthorized' : 'play.error.create');
+    if (!result.ok) return setFailure(createErrorKey(result.error));
     navigate(`/challenge/${encodeURIComponent(result.value.id)}`);
   }
 
@@ -64,6 +66,7 @@ function PlayForm() {
       <TimePicker form={form} errors={errors} onChange={update} />
       <ColorPicker form={form} onChange={update} />
       <HandicapFields form={form} errors={errors} onChange={update} />
+      <InviteFields form={form} errors={errors} onChange={update} />
       {failure && (
         <p role="alert" className="error">
           {t(failure)}
@@ -106,6 +109,7 @@ export function PlayPage() {
     <>
       <h1>{t('page.play.title')}</h1>
       {body}
+      <OpenGames />
     </>
   );
 }

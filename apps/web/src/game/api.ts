@@ -8,6 +8,10 @@ export type GameReply = { ok: true; id: string; game: LiveGameView };
 export const createGame = (fetchFn: FetchFn, body: CreateGameRequest): Promise<ApiResult<GameReply, GameApiError>> =>
   post<GameReply, LiveErrorCode>(fetchFn, '/api/games', body);
 
+/** El desafiado rechaza el desafío. */
+export const declineGame = (fetchFn: FetchFn, id: string): Promise<ApiResult<GameReply, GameApiError>> =>
+  post<GameReply, LiveErrorCode>(fetchFn, `/api/games/${encodeURIComponent(id)}/decline`);
+
 /** Acepta una invitación: solo una persona lo logra. */
 export const joinGame = (fetchFn: FetchFn, id: string): Promise<ApiResult<GameReply, GameApiError>> =>
   post<GameReply, LiveErrorCode>(fetchFn, `/api/games/${encodeURIComponent(id)}/join`);

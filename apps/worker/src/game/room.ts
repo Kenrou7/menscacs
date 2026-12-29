@@ -1,6 +1,7 @@
 import {
   applyAction,
   createLiveGame,
+  declineLiveGame,
   joinLiveGame,
   nextDeadline,
   parseClientMessage,
@@ -11,6 +12,7 @@ import {
   type HandicapConfig,
   type LiveErrorCode,
   type LiveGameState,
+  type LiveInvitee,
   type ServerMessage,
 } from '@menscacs/core';
 import { defaultDeps, type Deps, type Env } from '../env';
@@ -31,11 +33,16 @@ export interface CreateBody {
   handicap: HandicapConfig | null;
   creator: { userId: string; username: string };
   creatorColor: Color;
+  invitee: LiveInvitee | null;
 }
 
 export interface JoinBody {
   userId: string;
   username: string;
+}
+
+export interface DeclineBody {
+  userId: string;
 }
 
 /** Lo mínimo que se usa del contexto del Durable Object (para poder reemplazarlo en tests). */
@@ -74,6 +81,8 @@ export class GameRoom {
         return this.create((await request.json()) as CreateBody);
       case 'POST /join':
         return this.join((await request.json()) as JoinBody);
+      case 'POST /decline':
+        return this.decline((await request.json()) as DeclineBody);
       case 'GET /view':
         return this.view();
       case 'GET /ws':
@@ -119,6 +128,17 @@ export class GameRoom {
     const result = joinLiveGame(state, { userId: body.userId, username: body.username }, elos, now);
     if (!result.ok) return fail(result.error);
     await this.commit(result.state, now);
+    return json({ ok: true, game: viewOf(result.state, now) });
+  }
+
+  private async decline(body: DeclineBody): Promise<Response> {
+    const state = await this.load();
+    if (!state) return fail('not_found');
+    const result = declineLiveGame(state, body.userId);
+    if (!result.ok) return fail(result.error);
+    const now = this.deps.now();
+    // Rechazar dos veces no cambia nada: no hace falta guardar ni difundir de nuevo.
+    if (result.state !== state) await this.commit(result.state, now);
     return json({ ok: true, game: viewOf(result.state, now) });
   }
 

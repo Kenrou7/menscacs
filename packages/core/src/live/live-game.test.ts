@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyAction, createLiveGame, joinLiveGame, nextDeadline, settle } from './live-game';
+import { applyAction, createLiveGame, declineLiveGame, joinLiveGame, nextDeadline, settle } from './live-game';
 import { viewOf } from './view';
 import type { LiveAction, LiveGameState } from './types';
 
@@ -210,6 +210,53 @@ describe('abandono y tablas', () => {
     expect(viewOf(state, T0 + 20_000).claimableDraw).toBe('threefold_repetition');
     const claimed = applyAction(state, 'u2', { type: 'claim_draw' }, T0 + 20_000);
     expect(claimed.ok && claimed.state.result).toEqual({ winner: null, reason: 'threefold_repetition' });
+  });
+});
+
+describe('desafío por nombre', () => {
+  const challenge = (): LiveGameState =>
+    createLiveGame({
+      id: 'g2',
+      timeControl: BLITZ,
+      handicap: null,
+      creator: { userId: 'u1', username: 'ana' },
+      creatorColor: 'white',
+      invitee: { userId: 'u2', username: 'beto' },
+      now: T0,
+    });
+
+  it('solo el desafiado puede aceptar', () => {
+    const state = challenge();
+    expect(joinLiveGame(state, { userId: 'u3', username: 'caro' }, {}, T0)).toMatchObject({ ok: false, error: 'not_invited' });
+    expect(joinLiveGame(state, { userId: 'u1', username: 'ana' }, {}, T0)).toMatchObject({ ok: false, error: 'own_game' });
+    expect(joinLiveGame(state, { userId: 'u2', username: 'beto' }, {}, T0)).toMatchObject({ ok: true });
+  });
+
+  it('el desafiado rechaza y la partida deja de aceptar gente', () => {
+    const declined = declineLiveGame(challenge(), 'u2');
+    expect(declined).toMatchObject({ ok: true, state: { status: 'declined' } });
+    if (!declined.ok) return;
+    expect(joinLiveGame(declined.state, { userId: 'u2', username: 'beto' }, {}, T0)).toMatchObject({ ok: false, error: 'declined' });
+    expect(viewOf(declined.state, T0).status).toBe('declined');
+    expect(nextDeadline(declined.state, T0)).toBeNull();
+  });
+
+  it('no rechaza quien no fue desafiado ni una partida ya empezada', () => {
+    expect(declineLiveGame(challenge(), 'u1')).toMatchObject({ ok: false, error: 'not_invited' });
+    expect(declineLiveGame(challenge(), 'u3')).toMatchObject({ ok: false, error: 'not_invited' });
+    const open = createLiveGame({ id: 'g3', timeControl: BLITZ, handicap: null, creator: { userId: 'u1', username: 'ana' }, creatorColor: 'white', now: T0 });
+    expect(declineLiveGame(open, 'u2')).toMatchObject({ ok: false, error: 'not_invited' });
+    const accepted = joinLiveGame(challenge(), { userId: 'u2', username: 'beto' }, {}, T0);
+    if (!accepted.ok) throw new Error(accepted.error);
+    expect(declineLiveGame(accepted.state, 'u2')).toMatchObject({ ok: false, error: 'game_full' });
+  });
+
+  it('la vista muestra solo el nombre del desafiado; las partidas guardadas antes valen null', () => {
+    expect(viewOf(challenge(), T0).invitee).toBe('beto');
+    const old: LiveGameState = { ...challenge() };
+    delete old.invitee;
+    expect(viewOf(old, T0).invitee).toBeNull();
+    expect(JSON.stringify(viewOf(challenge(), T0))).not.toMatch(/u2|userId/);
   });
 });
 

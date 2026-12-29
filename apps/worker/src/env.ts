@@ -1,6 +1,7 @@
 export interface Env {
   DB: D1Database;
   GAME: DurableObjectNamespace;
+  LOBBY: DurableObjectNamespace;
   APP_ENV: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;

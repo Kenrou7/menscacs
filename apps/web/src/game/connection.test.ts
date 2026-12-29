@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createConnection,
   gameSocketUrl,
+  lobbySocketUrl,
   parseServerMessage,
   type ConnectionStatus,
   type SocketHandlers,
@@ -46,6 +47,7 @@ function setup(delays?: readonly number[]) {
         },
       };
     },
+    parse: parseServerMessage,
     onStatus: (s) => statuses.push(s),
     onMessage: (m) => messages.push(m),
   });
@@ -158,5 +160,9 @@ describe('gameSocketUrl', () => {
   it('usa ws o wss según la página', () => {
     expect(gameSocketUrl('abc', { protocol: 'http:', host: 'localhost:5173' })).toBe('ws://localhost:5173/api/games/abc/ws');
     expect(gameSocketUrl('a b', { protocol: 'https:', host: 'x.dev' })).toBe('wss://x.dev/api/games/a%20b/ws');
+  });
+
+  it('el lobby usa el mismo origen', () => {
+    expect(lobbySocketUrl({ protocol: 'https:', host: 'x.dev' })).toBe('wss://x.dev/api/lobby/ws');
   });
 });

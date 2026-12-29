@@ -21,6 +21,15 @@ export function creatorOf(view: LiveGameView): { username: string; elo: number; 
 }
 
 /**
+ * Quién es quien mira respecto de la invitación: `open` si cualquiera puede aceptar, `invitee` si
+ * el desafío es para él y `other` si es para otra persona (sin sesión también puede ser el desafiado).
+ */
+export function inviteRole(view: LiveGameView, username: string | null): 'open' | 'invitee' | 'other' {
+  if (view.invitee === null) return 'open';
+  return username !== null && username.toLowerCase() === view.invitee.toLowerCase() ? 'invitee' : 'other';
+}
+
+/**
  * Lo que ve quien recibe la invitación antes de aceptar. Los tiempos se calculan con el Elo del creador
  * y el de quien mira (`guestElo`); sin cuenta se usa el Elo por defecto.
  */

@@ -23,6 +23,14 @@ function isUsernameTaken(error: unknown): boolean {
   return error instanceof Error && USERNAME_UNIQUE.test(error.message);
 }
 
+/** Busca por nombre sin distinguir mayúsculas; solo hay nombre si ya eligió uno. */
+export async function findUserByUsername(db: D1Database, username: string): Promise<{ id: string; username: string } | null> {
+  return db
+    .prepare('SELECT id, username FROM users WHERE username_lower = ?1')
+    .bind(normalizeUsername(username))
+    .first<{ id: string; username: string }>();
+}
+
 /** Alta o ingreso por la cuenta de Google; seguro ante dos ingresos simultáneos. */
 export async function upsertGoogleUser(
   db: D1Database,

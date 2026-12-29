@@ -4,6 +4,7 @@ import {
   INITIAL_FORM,
   buildCreateRequest,
   clockLabel,
+  createErrorKey,
   selectCustom,
   selectPreset,
   selectedTimeControl,
@@ -21,8 +22,46 @@ describe('estado inicial', () => {
     expect(selectedTimeControl(INITIAL_FORM)).toEqual({ kind: 'clock', baseMinutes: 5, incrementSeconds: 0 });
     expect(buildCreateRequest(INITIAL_FORM)).toEqual({
       ok: true,
-      value: { timeControl: { kind: 'clock', baseMinutes: 5, incrementSeconds: 0 }, color: 'random', handicap: null },
+      value: {
+        timeControl: { kind: 'clock', baseMinutes: 5, incrementSeconds: 0 },
+        color: 'random',
+        handicap: null,
+        opponent: null,
+        listed: false,
+      },
     });
+  });
+});
+
+describe('cómo invitar', () => {
+  it('publicar en partidas abiertas manda listed', () => {
+    const result = buildCreateRequest({ ...INITIAL_FORM, invite: 'listed', opponent: 'ignorado' });
+    expect(result.ok && [result.value.listed, result.value.opponent]).toEqual([true, null]);
+  });
+
+  it('desafiar manda el nombre sin espacios alrededor', () => {
+    const result = buildCreateRequest({ ...INITIAL_FORM, invite: 'user', opponent: ' Beto_2 ' });
+    expect(result.ok && [result.value.listed, result.value.opponent]).toEqual([false, 'Beto_2']);
+  });
+
+  it('valida el nombre con las reglas de usuario; por link no se pide', () => {
+    for (const opponent of ['', 'ab', 'a b', 'x'.repeat(21), 'ñandú']) {
+      expect(buildCreateRequest({ ...INITIAL_FORM, invite: 'user', opponent })).toEqual({
+        ok: false,
+        errors: { opponent: 'play.error.opponent' },
+      });
+    }
+    expect(buildCreateRequest({ ...INITIAL_FORM, invite: 'link', opponent: '' }).ok).toBe(true);
+  });
+});
+
+describe('createErrorKey', () => {
+  it('cada error conocido tiene su mensaje y el resto uno genérico', () => {
+    expect(createErrorKey('unauthorized')).toBe('auth.error.unauthorized');
+    expect(createErrorKey('user_not_found')).toBe('play.error.user_not_found');
+    expect(createErrorKey('own_game')).toBe('play.error.own_game');
+    expect(createErrorKey('invalid_opponent')).toBe('play.error.opponent');
+    expect(createErrorKey('unexpected')).toBe('play.error.create');
   });
 });
 

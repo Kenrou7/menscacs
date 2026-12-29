@@ -24,12 +24,14 @@ export interface Timers {
 /** Esperas entre intentos: 0,5 s, 1 s, 2 s, 4 s y después siempre 5 s. */
 export const RECONNECT_DELAYS_MS: readonly number[] = [500, 1_000, 2_000, 4_000, 5_000];
 
-export interface ConnectionOptions {
+export interface ConnectionOptions<In = ServerMessage> {
   url: string;
   connect: SocketFactory;
   timers: Timers;
   onStatus: (status: ConnectionStatus) => void;
-  onMessage: (message: ServerMessage) => void;
+  /** Interpreta un mensaje crudo; lo que devuelve `null` se descarta. */
+  parse: (raw: string) => In | null;
+  onMessage: (message: In) => void;
   delays?: readonly number[];
 }
 
@@ -63,8 +65,8 @@ export function parseServerMessage(raw: string): ServerMessage | null {
  * Mantiene el WebSocket de una partida. Si se corta, reintenta con espera creciente; al reconectar el
  * servidor manda el estado completo, así que no hay que reconstruir nada del lado del cliente.
  */
-export function createConnection(options: ConnectionOptions): Connection {
-  const { url, connect, timers, onStatus, onMessage } = options;
+export function createConnection<In = ServerMessage>(options: ConnectionOptions<In>): Connection {
+  const { url, connect, timers, onStatus, onMessage, parse } = options;
   const delays = options.delays ?? RECONNECT_DELAYS_MS;
   let handle: SocketHandle | null = null;
   let timer: unknown = null;
@@ -99,7 +101,7 @@ export function createConnection(options: ConnectionOptions): Connection {
         },
         onMessage: (data) => {
           if (!isCurrent()) return;
-          const message = parseServerMessage(data);
+          const message = parse(data);
           if (message) onMessage(message);
         },
         onClose: () => {
@@ -152,7 +154,13 @@ export const browserTimers: Timers = {
 };
 
 /** `ws://` o `wss://` según la página, siempre al mismo origen. */
-export function gameSocketUrl(id: string, location: { protocol: string; host: string }): string {
+function socketUrl(path: string, location: { protocol: string; host: string }): string {
   const scheme = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  return `${scheme}//${location.host}/api/games/${encodeURIComponent(id)}/ws`;
+  return `${scheme}//${location.host}${path}`;
 }
+
+export const gameSocketUrl = (id: string, location: { protocol: string; host: string }): string =>
+  socketUrl(`/api/games/${encodeURIComponent(id)}/ws`, location);
+
+export const lobbySocketUrl = (location: { protocol: string; host: string }): string =>
+  socketUrl('/api/lobby/ws', location);

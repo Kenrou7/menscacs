@@ -74,6 +74,8 @@ Ejemplos con base de 5 min y valores por defecto (son tests obligatorios):
 
 - Ajedrez estándar. Coordenadas a-h y 1-8 siempre visibles.
 - **Cómo se arman:** link de invitación, desafío a un usuario o lista de partidas abiertas. Color: blancas, negras o al azar.
+  - **Desafío por nombre:** solo el desafiado puede aceptar o rechazar; le llega un aviso dentro de la app, en cualquier página. Al rechazar, la partida queda rechazada (no se registra). Nadie acepta su propia partida.
+  - **Partidas abiertas:** se ven en `/play` (también sin cuenta) y aparecen y desaparecen sin recargar. Se retiran al ser aceptadas o cuando su creador se va de la app: pasados unos 15 s sin ninguna pestaña abierta *(supuesto)*. Los desafíos hechos por nombre se retiran igual cuando el desafiante se va *(supuesto)*.
 - **Registro:** jugadores, jugadas con su tiempo, ritmo, handicap, resultado y motivo. Son públicas por link, también en vivo.
 - **Crear partida** (`/play`): ritmos habituales a un toque (1+0, 2+1, 3+0, 3+2, 5+0, 5+3, 10+0, 10+5, 15+10, 30+0, 30+20) y opción personalizada. La invitación (`/challenge/:id`) muestra ritmo, color y tiempo de cada uno antes de aceptar, y la acepta una sola persona. Sin sesión, el ingreso vuelve a la invitación: `?next=` solo acepta rutas internas.
 - **Abandono:** en cualquier momento, con confirmación.

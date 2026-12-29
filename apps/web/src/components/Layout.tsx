@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useI18n } from '../i18n';
+import { ChallengeNotice } from '../lobby/ChallengeNotice';
 import { Footer } from './Footer';
 import { Header } from './Header';
 
@@ -36,6 +37,7 @@ export function Layout({ pathname, title, children }: LayoutProps) {
         {t('nav.skip')}
       </a>
       <Header pathname={pathname} />
+      <ChallengeNotice pathname={pathname} />
       <main id="main" className="main">
         {children}
       </main>

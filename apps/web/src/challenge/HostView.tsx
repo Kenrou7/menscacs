@@ -30,7 +30,7 @@ export function HostView({ view }: { view: LiveGameView }) {
     <>
       <h1>{t('challenge.host.title')}</h1>
       <section className="card">
-        <p>{t('challenge.host.share')}</p>
+        <p>{view.invitee ? t('challenge.host.inviteeShare', { name: view.invitee }) : t('challenge.host.share')}</p>
         <div className="field">
           <label htmlFor="invite-link">{t('challenge.host.linkLabel')}</label>
           <div className="field-row">
@@ -46,7 +46,7 @@ export function HostView({ view }: { view: LiveGameView }) {
         {host && (
           <SummaryList label={clockLabel(view.timeControl)} category={view.category} color={host.color} handicap={view.handicap} />
         )}
-        <p>{t('challenge.host.waiting')}</p>
+        <p>{view.invitee ? t('challenge.host.waitingInvitee', { name: view.invitee }) : t('challenge.host.waiting')}</p>
       </section>
     </>
   );
