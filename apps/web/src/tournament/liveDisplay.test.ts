@@ -12,6 +12,8 @@ function live(patch: Partial<TournamentLiveView> = {}): TournamentLiveView {
     serverNow: 1000,
     rounds: [],
     standings: [],
+    crosstable: null,
+    corrections: [],
     viewer: { currentGameId: null, withdrawn: false },
     ...patch,
   };

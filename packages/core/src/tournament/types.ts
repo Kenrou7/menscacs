@@ -35,3 +35,16 @@ export interface TournamentBye {
   round: number;
   player: PlayerId;
 }
+
+/** Corrección del organizador al resultado de una partida: queda anotada en el torneo. */
+export interface ResultCorrection {
+  gameId: string;
+  round: number;
+  white: PlayerId;
+  black: PlayerId;
+  from: GameResult;
+  to: GameResult;
+  /** Nombre de usuario del organizador. */
+  by: string;
+  at: number;
+}

@@ -247,6 +247,70 @@ describe('resultados y robustez', () => {
   });
 });
 
+describe('correcciones del organizador', () => {
+  const correct = (env: Env, as: { post: (path: string, body?: unknown) => Promise<Awaited<ReturnType<typeof reply>>> }, body: unknown) =>
+    as.post(`/api/tournaments/${env.id}/correct`, body);
+
+  it('cambia el resultado, la tabla y los cruces, deja el registro y avisa a los sockets sin tocar la partida', async () => {
+    const env = await started({ system: 'round-robin', rounds: 1 }, ['ana', 'beto', 'carla', 'dani']);
+    const [game, other] = (await env.live()).rounds[0]?.games ?? [];
+    await finishGame(env.app, game as NonNullable<typeof game>, 'white');
+    const before = await env.live();
+    expect(before.corrections).toEqual([]);
+    const socket = new FakeSocket();
+    await env.app.tournaments.roomFor(env.id).room.connect(socket, null);
+    env.app.state.now += 5_000;
+
+    const res = await correct(env, env.org, { gameId: game?.gameId, result: 'black' });
+    expect(res.status).toBe(200);
+    const view = res.body.tournament?.live;
+    expect(view?.rounds[0]?.games[0]).toMatchObject({ result: 'black', corrected: true });
+    expect(view?.rounds[0]?.games[1]?.corrected).toBe(false);
+    expect(view?.corrections).toEqual([
+      { round: 1, white: game?.white, black: game?.black, from: 'white', to: 'black', by: 'org', at: env.app.state.now },
+    ]);
+    expect(view?.standings.find((row) => row.username === game?.white)?.points).toBe(0);
+    expect(view?.standings.find((row) => row.username === game?.black)?.points).toBe(1);
+    const cell = (live: TournamentLiveView | null | undefined, row: string | undefined, col: string | undefined) =>
+      live?.crosstable?.cells[live.crosstable.players.indexOf(row ?? '')]?.[live.crosstable.players.indexOf(col ?? '')];
+    expect(cell(view, game?.black, game?.white)).toEqual([{ score: 1, gameId: game?.gameId }]);
+    // Quien mira desde otro lado recibe lo mismo por WebSocket, sin recargar.
+    const pushed = JSON.parse(socket.sent.at(-1) ?? '{}') as TournamentServerMessage;
+    expect(pushed.type === 'state' && pushed.live.corrections).toHaveLength(1);
+    // La partida en sí no cambia y la que sigue en juego no se puede corregir.
+    const record = (await env.app.call(`/api/games/${game?.gameId}`).then((r) => r.json())) as { game: LiveGameView };
+    expect(record.game.result?.winner).toBe('white');
+    expect(await correct(env, env.org, { gameId: other?.gameId, result: 'draw' })).toMatchObject({ status: 409, body: { error: 'game_in_progress' } });
+    // Repetir el mismo resultado no suma otra corrección.
+    await correct(env, env.org, { gameId: game?.gameId, result: 'black' });
+    expect((await env.live()).corrections).toHaveLength(1);
+  });
+
+  it('solo el organizador, con el torneo empezado y un cuerpo válido', async () => {
+    const env = await started({ rounds: 1 }, ['ana', 'beto']);
+    const [game] = (await env.live()).rounds[0]?.games ?? [];
+    await finishGame(env.app, game as NonNullable<typeof game>, 'draw');
+    const body = { gameId: game?.gameId, result: 'white' };
+    expect(await correct(env, env.as('ana'), body)).toMatchObject({ status: 403, body: { error: 'forbidden' } });
+    expect(await correct(env, env.org, { gameId: game?.gameId, result: 'ganó' })).toMatchObject({ status: 400, body: { error: 'invalid_body' } });
+    expect(await correct(env, env.org, { gameId: 'noexiste', result: 'white' })).toMatchObject({ status: 404, body: { error: 'not_found' } });
+    const early = await setup(['org', 'ana']);
+    const idEarly = await early.create();
+    expect(await early.org.post(`/api/tournaments/${idEarly}/correct`, body)).toMatchObject({ status: 409, body: { error: 'not_started' } });
+  });
+
+  it('con el torneo terminado también corrige y sigue terminado', async () => {
+    const env = await started({ rounds: 1 }, ['ana', 'beto']);
+    const [game] = (await env.live()).rounds[0]?.games ?? [];
+    await finishGame(env.app, game as NonNullable<typeof game>, 'draw');
+    expect((await env.live()).phase).toBe('finished');
+    const res = await correct(env, env.org, { gameId: game?.gameId, result: 'white' });
+    expect(res.status).toBe(200);
+    expect(res.body.tournament).toMatchObject({ status: 'finished', live: { phase: 'finished', corrections: [{ from: 'draw', to: 'white', by: 'org' }] } });
+    expect(res.body.tournament?.live?.standings[0]).toMatchObject({ username: game?.white, points: 1 });
+  });
+});
+
 describe('WebSocket del torneo', () => {
   it('rechaza origen ajeno, pedidos sin upgrade y torneos inexistentes; antes de empezar sí conecta', async () => {
     const env = await started({ rounds: 1 }, ['ana', 'beto']);

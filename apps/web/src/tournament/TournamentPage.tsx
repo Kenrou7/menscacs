@@ -6,6 +6,8 @@ import { usePathname } from '../router/navigation';
 import { matchRoute } from '../router/routes';
 import { useSession } from '../session/useSession';
 import { availableActions, hasStarted, type Viewer } from './display';
+import { CorrectionsSection } from './CorrectionsSection';
+import { CrosstableSection } from './CrosstableSection';
 import { JoinPanel } from './JoinPanel';
 import { newerSnapshot } from './liveDisplay';
 import { LiveSection } from './LiveSection';
@@ -65,7 +67,9 @@ function Loaded({ tournament, receivedAt, replace, reload }: LoadedProps) {
       )}
       {snapshot && <LiveSection tournament={tournament} snapshot={snapshot} runner={runner} />}
       {snapshot && <StandingsSection standings={snapshot.live.standings} system={tournament.system} />}
-      {snapshot && <RoundsSection rounds={snapshot.live.rounds} />}
+      {snapshot?.live.crosstable && <CrosstableSection crosstable={snapshot.live.crosstable} standings={snapshot.live.standings} />}
+      {snapshot && <RoundsSection rounds={snapshot.live.rounds} runner={tournament.viewer.isOrganizer ? runner : null} />}
+      {snapshot && <CorrectionsSection corrections={snapshot.live.corrections} />}
       <PlayersSection tournament={tournament} busy={runner.busy} onRemove={onRemove} />
       {(actions.canStart || actions.canEditRounds || actions.canClose || actions.canOpen) && (
         <OrganizerPanel tournament={tournament} actions={actions} runner={runner} />

@@ -35,7 +35,8 @@ export interface StandingRow {
   annulled: boolean;
 }
 
-interface Decided {
+export interface Decided {
+  round: number;
   white: PlayerId;
   black: PlayerId;
   result: GameResult;
@@ -47,12 +48,13 @@ interface Decided {
  * faltan; con menos de la mitad se anulan todas las suyas. Si dos retirados
  * se debían una partida sin resultado, no suma para ninguno.
  */
-function effectiveGames(input: StandingsInput): { games: Decided[]; annulled: Set<PlayerId> } {
+export function effectiveGames(input: StandingsInput): { games: Decided[]; annulled: Set<PlayerId> } {
   const annulled = new Set<PlayerId>();
   const withdrawn = new Set(input.withdrawn);
   const decided = (g: TournamentGame): g is TournamentGame & { result: GameResult } => g.result !== null;
   if (input.system !== 'round-robin' || withdrawn.size === 0) {
-    return { games: input.games.filter(decided), annulled };
+    const games = input.games.filter(decided).map(({ round, white, black, result }) => ({ round, white, black, result }));
+    return { games, annulled };
   }
 
   const scheduled = (input.seeds.length - 1) * (input.cycles ?? 1);
@@ -69,13 +71,13 @@ function effectiveGames(input: StandingsInput): { games: Decided[]; annulled: Se
   for (const g of input.games) {
     if (annulled.has(g.white) || annulled.has(g.black)) continue;
     if (g.result !== null) {
-      games.push({ white: g.white, black: g.black, result: g.result });
+      games.push({ round: g.round, white: g.white, black: g.black, result: g.result });
       continue;
     }
     const whiteOut = forfeiting.has(g.white);
     const blackOut = forfeiting.has(g.black);
     if (whiteOut !== blackOut) {
-      games.push({ white: g.white, black: g.black, result: whiteOut ? 'black' : 'white' });
+      games.push({ round: g.round, white: g.white, black: g.black, result: whiteOut ? 'black' : 'white' });
     }
   }
   return { games, annulled };

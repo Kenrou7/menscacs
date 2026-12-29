@@ -1,7 +1,7 @@
 import { roundRobinSchedule } from './round-robin';
 import { pairSwissRound } from './swiss';
 import { buildSwissInput } from './swiss-state';
-import type { GameResult, Pairing, PlayerId, RoundPairings, TournamentSystem } from './types';
+import type { GameResult, Pairing, PlayerId, ResultCorrection, RoundPairings, TournamentSystem } from './types';
 
 /** Una partida de una ronda; `gameId` es el id de la partida en vivo. */
 export interface RunGame {
@@ -41,6 +41,8 @@ export interface TournamentRunState {
   nextRoundAt: number | null;
   breakMs: number;
   finishedAt: number | null;
+  /** Correcciones del organizador, de la más vieja a la más nueva. Opcional: lo guardado antes no lo tiene. */
+  corrections?: ResultCorrection[];
 }
 
 export interface RunConfig {
@@ -132,6 +134,7 @@ export function startRun(config: RunConfig, now: number, newId: NewId): RunStep 
     nextRoundAt: null,
     breakMs: config.breakMs,
     finishedAt: null,
+    corrections: [],
   };
   return launchNext(initial, now, newId);
 }

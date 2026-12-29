@@ -36,6 +36,13 @@ export interface ResultBody {
   result: MatchResult;
 }
 
+/** Corrección del organizador; `by` es su nombre de usuario (queda anotado). */
+export interface CorrectBody {
+  gameId: string;
+  result: MatchResult;
+  by: string;
+}
+
 export interface WithdrawBody {
   userId: string;
 }

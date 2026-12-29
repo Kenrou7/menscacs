@@ -1,37 +1,10 @@
-import { roundRobinSchedule } from './round-robin';
+import { crosstableOf } from './crosstable';
+import { standingsOf } from './fixture';
 import type { RunGame, TournamentRunState } from './run';
-import { computeStandings, type StandingRow } from './standings';
-import type { PlayerId, TournamentBye, TournamentGame } from './types';
+import type { PlayerId } from './types';
 import type { TournamentLiveView, TournamentServerMessage } from './view';
 
-const gameKey = (g: { round: number; white: PlayerId; black: PlayerId }): string => `${g.round}:${g.white}:${g.black}`;
-
-/**
- * Partidas para `computeStandings`. En americano van todas las del fixture, también las que no se
- * lanzaron (sin resultado): hacen falta para darle al rival las que pierde un retirado.
- */
-function fixtureGames(state: TournamentRunState): TournamentGame[] {
-  const played = state.rounds.flatMap((r) => r.games);
-  if (state.system === 'swiss') return played;
-  const results = new Map(played.map((g) => [gameKey(g), g.result]));
-  return roundRobinSchedule(state.seeds, state.cycles).flatMap((r) =>
-    r.pairings.map((p) => ({ round: r.round, white: p.white, black: p.black, result: results.get(gameKey({ round: r.round, ...p })) ?? null })),
-  );
-}
-
-/** Tabla de posiciones del torneo en juego. El punto libre solo suma en suizo. */
-export function standingsOf(state: TournamentRunState): StandingRow[] {
-  const byes: TournamentBye[] =
-    state.system === 'swiss' ? state.rounds.flatMap((r) => (r.bye === null ? [] : [{ round: r.round, player: r.bye }])) : [];
-  return computeStandings({
-    system: state.system,
-    seeds: state.seeds,
-    games: fixtureGames(state),
-    byes,
-    withdrawn: state.withdrawn,
-    cycles: state.cycles,
-  });
-}
+export { standingsOf };
 
 const nameOf = (names: Readonly<Record<PlayerId, string>>, id: PlayerId): string => names[id] ?? '?';
 
@@ -60,6 +33,9 @@ export function liveViewOf(args: {
 }): TournamentLiveView {
   const { state, names, viewer, now } = args;
   const withdrawn = new Set(state.withdrawn);
+  const corrections = state.corrections ?? [];
+  const corrected = new Set(corrections.map((c) => c.gameId));
+  const table = crosstableOf(state);
   return {
     phase: state.phase,
     round: state.round,
@@ -76,6 +52,7 @@ export function liveViewOf(args: {
         white: nameOf(names, g.white),
         black: nameOf(names, g.black),
         result: g.result,
+        corrected: corrected.has(g.gameId),
       })),
     })),
     standings: standingsOf(state).map((row) => ({
@@ -86,6 +63,16 @@ export function liveViewOf(args: {
       withdrawn: withdrawn.has(row.player),
       annulled: row.annulled,
       tiebreaks: row.tiebreaks,
+    })),
+    crosstable: table && { players: table.players.map((id) => nameOf(names, id)), cells: table.cells },
+    corrections: corrections.map((c) => ({
+      round: c.round,
+      white: nameOf(names, c.white),
+      black: nameOf(names, c.black),
+      from: c.from,
+      to: c.to,
+      by: c.by,
+      at: c.at,
     })),
     viewer: viewerOf(state, viewer),
   };

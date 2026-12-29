@@ -25,6 +25,8 @@ export type TournamentApiErrorCode =
   | 'not_started'
   | 'already_finished'
   | 'already_withdrawn'
+  /** Corregir solo sirve con la partida terminada. */
+  | 'game_in_progress'
   | 'upgrade_required'
   /** Los inscriptos cambiaron mientras se empezaba: se puede reintentar. */
   | 'conflict';
@@ -75,6 +77,8 @@ export interface TournamentLiveGame {
   white: string;
   black: string;
   result: MatchResult | null;
+  /** El organizador corrigió el resultado. */
+  corrected: boolean;
 }
 
 export interface TournamentLiveRound {
@@ -96,6 +100,28 @@ export interface TournamentLiveStanding {
   tiebreaks: { headToHead?: number; sonnebornBerger: number; buchholz?: number };
 }
 
+/** Un resultado del cuadro de cruces, desde el lado del jugador de la fila. `gameId` null = por retiro. */
+export interface TournamentCrossCell {
+  score: 1 | 0.5 | 0;
+  gameId: string | null;
+}
+
+/** Cuadro de cruces del americano: filas y columnas en el orden de la tabla; `null` = la diagonal, `[]` = sin jugar. */
+export interface TournamentCrosstable {
+  players: string[];
+  cells: (TournamentCrossCell[] | null)[][];
+}
+
+export interface TournamentLiveCorrection {
+  round: number;
+  white: string;
+  black: string;
+  from: MatchResult;
+  to: MatchResult;
+  by: string;
+  at: number;
+}
+
 /** Lo que se ve del torneo empezado. Sin ids de usuario. */
 export interface TournamentLiveView {
   phase: 'playing' | 'break' | 'finished';
@@ -108,6 +134,10 @@ export interface TournamentLiveView {
   serverNow: number;
   rounds: TournamentLiveRound[];
   standings: TournamentLiveStanding[];
+  /** Solo en americano. */
+  crosstable: TournamentCrosstable | null;
+  /** De la más vieja a la más nueva. */
+  corrections: TournamentLiveCorrection[];
   viewer: {
     /** Su partida sin terminar de la ronda en curso; null si no tiene. */
     currentGameId: string | null;
