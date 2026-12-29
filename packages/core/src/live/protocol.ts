@@ -1,6 +1,6 @@
 import { TimeControlError } from '../clock/errors';
 import { validateHandicap, type HandicapConfig } from '../clock/handicap';
-import { validateTimeControl, type ClockControl } from '../clock/time-control';
+import { validateTimeControl, type TimeControl } from '../clock/time-control';
 import { validateUsername } from '../account/username';
 import type { PromotionPiece } from '../game/types';
 import type { LiveAction, LiveErrorCode, LiveGameView } from './types';
@@ -13,7 +13,7 @@ export type ClientMessage = LiveAction;
 export type ServerMessage = { type: 'state'; game: LiveGameView } | { type: 'error'; code: LiveErrorCode };
 
 export interface CreateGameRequest {
-  timeControl: ClockControl;
+  timeControl: TimeControl;
   color: 'white' | 'black' | 'random';
   handicap: HandicapConfig | null;
   /** Usuario desafiado por nombre; excluye `listed`. */
@@ -68,16 +68,23 @@ export function parseClientMessage(raw: unknown): LiveParse<ClientMessage> {
   }
 }
 
-function parseClockControl(value: unknown): LiveParse<ClockControl> {
-  const record = asRecord(value);
-  if (!record) return { ok: false, error: 'invalid_time_control' };
-  if (record.kind === 'correspondence') return { ok: false, error: 'unsupported_time_control' };
-  const { baseMinutes, incrementSeconds } = record;
-  if (record.kind !== 'clock' || typeof baseMinutes !== 'number' || typeof incrementSeconds !== 'number') {
-    return { ok: false, error: 'invalid_time_control' };
+function timeControlCandidate(record: Record<string, unknown>): TimeControl | null {
+  const { baseMinutes, incrementSeconds, daysPerMove } = record;
+  if (record.kind === 'correspondence' && typeof daysPerMove === 'number') {
+    return { kind: 'correspondence', daysPerMove };
   }
+  if (record.kind === 'clock' && typeof baseMinutes === 'number' && typeof incrementSeconds === 'number') {
+    return { kind: 'clock', baseMinutes, incrementSeconds };
+  }
+  return null;
+}
+
+function parseTimeControl(value: unknown): LiveParse<TimeControl> {
+  const record = asRecord(value);
+  const candidate = record && timeControlCandidate(record);
+  if (!candidate) return { ok: false, error: 'invalid_time_control' };
   try {
-    return { ok: true, value: validateTimeControl({ kind: 'clock', baseMinutes, incrementSeconds }) };
+    return { ok: true, value: validateTimeControl(candidate) };
   } catch (error) {
     if (error instanceof TimeControlError) return { ok: false, error: 'invalid_time_control' };
     throw error;
@@ -101,12 +108,16 @@ function parseHandicap(value: unknown): LiveParse<HandicapConfig | null> {
 export function parseCreateGameRequest(body: unknown): LiveParse<CreateGameRequest> {
   const record = asRecord(body);
   if (!record) return { ok: false, error: 'invalid_body' };
-  const timeControl = parseClockControl(record.timeControl);
+  const timeControl = parseTimeControl(record.timeControl);
   if (!timeControl.ok) return timeControl;
   const color = record.color ?? 'random';
   if (color !== 'white' && color !== 'black' && color !== 'random') return { ok: false, error: 'invalid_color' };
   const handicap = parseHandicap(record.handicap);
   if (!handicap.ok) return handicap;
+  // Por correspondencia no hay handicap.
+  if (timeControl.value.kind === 'correspondence' && handicap.value !== null) {
+    return { ok: false, error: 'invalid_handicap' };
+  }
   const listed = record.listed ?? false;
   if (typeof listed !== 'boolean') return { ok: false, error: 'invalid_body' };
   const base: Omit<CreateGameRequest, 'opponent' | 'listed'> = { timeControl: timeControl.value, color, handicap: handicap.value };

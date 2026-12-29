@@ -61,7 +61,12 @@ describe('POST /api/games', () => {
       [undefined, 400, 'invalid_body'],
       [{}, 400, 'invalid_time_control'],
       [{ timeControl: { kind: 'clock', baseMinutes: 500, incrementSeconds: 0 } }, 400, 'invalid_time_control'],
-      [{ timeControl: { kind: 'correspondence', daysPerMove: 3 } }, 400, 'unsupported_time_control'],
+      [{ timeControl: { kind: 'correspondence', daysPerMove: 15 } }, 400, 'invalid_time_control'],
+      [
+        { timeControl: { kind: 'correspondence', daysPerMove: 3 }, handicap: { percentPerStep: 20, eloPerStep: 200 } },
+        400,
+        'invalid_handicap',
+      ],
       [{ timeControl: CLOCK, color: 'verde' }, 400, 'invalid_color'],
       [{ timeControl: CLOCK, handicap: { percentPerStep: 0, eloPerStep: 100 } }, 400, 'invalid_handicap'],
     ];

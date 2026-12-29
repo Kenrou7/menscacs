@@ -1,6 +1,18 @@
-import type { LiveEntry, LobbyMessage, LobbyView, PublicLobbyEntry } from '@menscacs/core';
+import type { LiveEntry, LobbyMessage, LobbyView, MyCorrespondenceGame, PublicLobbyEntry } from '@menscacs/core';
 
-export const EMPTY_LOBBY: LobbyView = { open: [], incoming: [], outgoing: [], live: [] };
+export const EMPTY_LOBBY: LobbyView = { open: [], incoming: [], outgoing: [], live: [], correspondence: [] };
+
+function isCorrespondenceGame(value: unknown): value is MyCorrespondenceGame {
+  if (typeof value !== 'object' || value === null) return false;
+  const game = value as Record<string, unknown>;
+  return (
+    typeof game.gameId === 'string' &&
+    typeof game.opponent === 'string' &&
+    (game.color === 'white' || game.color === 'black') &&
+    typeof game.myTurn === 'boolean' &&
+    typeof game.deadline === 'number'
+  );
+}
 
 function isPlayer(value: unknown): boolean {
   const player = value as Record<string, unknown> | null | undefined;
@@ -53,6 +65,8 @@ export function parseLobbyMessage(raw: string): LobbyMessage | null {
   const incoming = entriesOf(record.incoming);
   const outgoing = entriesOf(record.outgoing);
   const live = Array.isArray(record.live) && record.live.every(isLiveEntry) ? record.live : null;
-  if (record.type !== 'lobby' || !open || !incoming || !outgoing || !live) return null;
-  return { type: 'lobby', open, incoming, outgoing, live };
+  const correspondence =
+    Array.isArray(record.correspondence) && record.correspondence.every(isCorrespondenceGame) ? record.correspondence : null;
+  if (record.type !== 'lobby' || !open || !incoming || !outgoing || !live || !correspondence) return null;
+  return { type: 'lobby', open, incoming, outgoing, live, correspondence };
 }

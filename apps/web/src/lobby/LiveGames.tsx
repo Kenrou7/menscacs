@@ -1,7 +1,7 @@
 import type { LiveEntry } from '@menscacs/core';
 import { Link } from '../components/Link';
 import { useI18n } from '../i18n';
-import { clockLabel } from '../play/form';
+import { rhythmLabel } from '../play/rhythm';
 import { recentLiveFirst } from './entries';
 import { useLobby } from './LobbyProvider';
 import './lobby.css';
@@ -14,7 +14,7 @@ function LiveGame({ entry }: { entry: LiveEntry }) {
     <li className="open-game" data-testid="live-game">
       <div className="open-game-info">
         <span className="open-game-player">{t('live.entry.players', { white, black })}</span>
-        <span>{t('lobby.entry.rhythm', { label: clockLabel(entry.timeControl), category: t(`category.${entry.category}`) })}</span>
+        <span>{t('lobby.entry.rhythm', { label: rhythmLabel(entry.timeControl, t), category: t(`category.${entry.category}`) })}</span>
         {entry.handicap && <span>{t('lobby.entry.handicap')}</span>}
       </div>
       <Link

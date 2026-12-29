@@ -1,7 +1,9 @@
 export { applyAction, createLiveGame, declineLiveGame, joinLiveGame, nextDeadline, settle } from './live-game';
 export {
   addEntry,
-  dropStaleLive,
+  CORRESPONDENCE_ENTRY_MAX_AGE_MS,
+  correspondenceEntryOf,
+  dropStale,
   emptyLobby,
   endGame,
   LIVE_MAX_AGE_MS,
@@ -10,11 +12,21 @@ export {
   nextWithdrawal,
   normalizeLobby,
   removeEntry,
+  setCorrespondence,
   startGame,
   syncPresence,
   withdrawAbsent,
 } from './lobby';
-export type { LiveEntry, LobbyEntry, LobbyMessage, LobbyState, LobbyView, PublicLobbyEntry } from './lobby';
+export type {
+  CorrespondenceEntry,
+  LiveEntry,
+  LobbyEntry,
+  LobbyMessage,
+  LobbyState,
+  LobbyView,
+  MyCorrespondenceGame,
+  PublicLobbyEntry,
+} from './lobby';
 export { gamePgn } from './pgn';
 export { parseClientMessage, parseCreateGameRequest } from './protocol';
 export type { ClientMessage, CreateGameRequest, LiveParse, ServerMessage } from './protocol';

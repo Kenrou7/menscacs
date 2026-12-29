@@ -29,6 +29,7 @@ export function viewOf(state: LiveGameState, now: number): LiveGameView {
         }
       : null,
     serverNow: now,
+    deadline: state.status === 'started' ? (state.correspondence?.deadline ?? null) : null,
     firstMoveDeadline: state.firstMoveDeadline,
     drawOffer: state.drawOffer,
     claimableDraw: state.status === 'started' ? game.claimableDraw() : null,

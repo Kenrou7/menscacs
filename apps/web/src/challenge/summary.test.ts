@@ -41,7 +41,7 @@ describe('summarizeInvite', () => {
   it('muestra ritmo, categoría, creador y el color opuesto para quien acepta', () => {
     const summary = summarizeInvite(waiting({ creatorColor: 'black' }), 1500);
     expect(summary).toMatchObject({
-      label: '5+3',
+      timeControl: { kind: 'clock', baseMinutes: 5, incrementSeconds: 3 },
       category: 'blitz',
       creator: { username: 'ana', elo: 2000, color: 'black' },
       guestColor: 'white',
@@ -64,11 +64,17 @@ describe('summarizeInvite', () => {
   });
 
   it('respeta el tope de 80%', () => {
-    expect(summarizeInvite(waiting({ elo: 3000, handicap: HANDICAP }), 1200)?.times.creator).toBe(60_000);
+    expect(summarizeInvite(waiting({ elo: 3000, handicap: HANDICAP }), 1200)?.times?.creator).toBe(60_000);
   });
 
   it('sin Elo del invitado asume 1200', () => {
     expect(summarizeInvite(waiting({ handicap: HANDICAP }))?.times).toEqual({ creator: 60_000, guest: 300_000 });
+  });
+
+  it('por correspondencia no hay tiempo de cada uno: solo los días por jugada', () => {
+    const view = { ...waiting(), timeControl: { kind: 'correspondence', daysPerMove: 3 }, category: 'correspondence' } as LiveGameView;
+    const summary = summarizeInvite(view, 1500);
+    expect(summary).toMatchObject({ timeControl: { kind: 'correspondence', daysPerMove: 3 }, times: null, handicap: null });
   });
 
   it('una partida sin jugadores no tiene resumen', () => {

@@ -12,7 +12,6 @@ const STATUS: Record<LiveErrorCode, number> = {
   invalid_message: 400,
   invalid_body: 400,
   invalid_time_control: 400,
-  unsupported_time_control: 400,
   invalid_color: 400,
   invalid_handicap: 400,
   invalid_opponent: 400,

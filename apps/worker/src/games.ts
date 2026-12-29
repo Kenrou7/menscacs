@@ -45,8 +45,9 @@ async function joinGame(id: string, request: Request, env: Env, deps: Deps): Pro
   if (player instanceof Response) return player;
   const reply = await callRoom(env, id, '/join', { method: 'POST', body: { userId: player.id, username: player.username } });
   if (!reply.ok) return failLive(reply.error);
-  if (reply.game.status === 'started') await startInLobby(env, reply.game);
-  else await removeFromLobby(env, id);
+  // Las de correspondencia no van a "en curso": la sala las avisa al lobby como partida de cada jugador.
+  if (reply.game.status !== 'started') await removeFromLobby(env, id);
+  else if (reply.game.timeControl.kind === 'clock') await startInLobby(env, reply.game);
   return jsonNoStore({ ok: true, id, game: reply.game });
 }
 

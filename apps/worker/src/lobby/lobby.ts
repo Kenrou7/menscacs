@@ -1,6 +1,6 @@
 import {
   addEntry,
-  dropStaleLive,
+  dropStale,
   emptyLobby,
   endGame,
   LOBBY_GRACE_MS,
@@ -8,9 +8,11 @@ import {
   nextWithdrawal,
   normalizeLobby,
   removeEntry,
+  setCorrespondence,
   startGame,
   syncPresence,
   withdrawAbsent,
+  type CorrespondenceEntry,
   type LiveEntry,
   type LobbyEntry,
   type LobbyMessage,
@@ -55,6 +57,11 @@ export class Lobby {
         await this.change((state) => startGame(state, body.gameId, body.live));
         return json({ ok: true });
       }
+      case 'POST /correspondence': {
+        const entry = (await request.json()) as CorrespondenceEntry;
+        await this.change((state) => setCorrespondence(state, entry));
+        return json({ ok: true });
+      }
       case 'POST /end':
         return this.end(((await request.json()) as RemoveBody).gameId);
       case 'GET /ws':
@@ -87,7 +94,7 @@ export class Lobby {
     leaving?: RoomSocket,
   ): Promise<LobbyState> {
     const now = this.deps.now();
-    const next = dropStaleLive(
+    const next = dropStale(
       withdrawAbsent(syncPresence(desired, this.presentUsers(leaving), now), now, LOBBY_GRACE_MS),
       now,
     );
@@ -120,7 +127,8 @@ export class Lobby {
 
   private async end(gameId: string): Promise<Response> {
     // El aviso de fin puede repetirse (reintento del registro): solo se difunde si había algo.
-    if ((await this.load()).live.some((entry) => entry.gameId === gameId)) {
+    const { live, correspondence } = await this.load();
+    if ([...live, ...correspondence].some((entry) => entry.gameId === gameId)) {
       await this.change((state) => endGame(state, gameId));
     }
     return json({ ok: true });

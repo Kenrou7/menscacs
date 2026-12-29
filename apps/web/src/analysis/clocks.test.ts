@@ -20,6 +20,7 @@ function view(overrides: Partial<LiveGameView> = {}): LiveGameView {
     isCheck: false,
     clock: null,
     serverNow: 0,
+    deadline: null,
     firstMoveDeadline: null,
     drawOffer: null,
     claimableDraw: null,
@@ -43,6 +44,12 @@ describe('clocksAt', () => {
   it('un índice fuera de rango se acota', () => {
     expect(clocksAt(view(), 99)).toEqual({ white: 55_000, black: 295_000 });
     expect(clocksAt(view(), -4)).toEqual({ white: 60_000, black: 300_000 });
+  });
+
+  it('por correspondencia no hay relojes que mostrar', () => {
+    const timeControl = { kind: 'correspondence', daysPerMove: 3 } as const;
+    expect(clocksAt(view({ timeControl }), 0)).toBeNull();
+    expect(clocksAt(view({ timeControl }), 2)).toBeNull();
   });
 
   it('sin tiempos de inicio usa la base del ritmo', () => {

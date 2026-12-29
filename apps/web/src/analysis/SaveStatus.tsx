@@ -3,8 +3,11 @@ import { useI18n, type MessageKey } from '../i18n';
 import { loginPath } from '../session/returnTo';
 import type { AnalysisSaveStatus } from './useAnalysisSave';
 
-/** Dónde queda el análisis: en la cuenta, solo en esta página (sin cuenta) o sin poder guardarse (falló traerlo). */
-export type StorageMode = 'account' | 'memory' | 'unavailable';
+/**
+ * Dónde queda el análisis: en la cuenta, solo en esta página (sin cuenta), sin poder guardarse
+ * (falló traerlo) o sin guardarse porque la partida sigue en curso.
+ */
+export type StorageMode = 'account' | 'memory' | 'unavailable' | 'ongoing';
 
 const TEXTS: Record<AnalysisSaveStatus, MessageKey | null> = {
   idle: null,
@@ -29,6 +32,13 @@ export function SaveStatus({ gameId, mode, status }: SaveStatusProps) {
       <p className="hint" data-testid="analysis-save-anonymous">
         {t('analysis.save.anonymous')}{' '}
         <Link to={loginPath(`/game/${encodeURIComponent(gameId)}/analysis`)}>{t('analysis.save.login')}</Link>
+      </p>
+    );
+  }
+  if (mode === 'ongoing') {
+    return (
+      <p className="hint" data-testid="analysis-save-ongoing">
+        {t('analysis.save.ongoing')}
       </p>
     );
   }

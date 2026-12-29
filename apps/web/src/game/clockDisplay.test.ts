@@ -18,6 +18,7 @@ function view(overrides: Partial<LiveGameView> = {}): LiveGameView {
     isCheck: false,
     clock: { whiteMs: 120_000, blackMs: 90_000, running: 'white' },
     serverNow: 10_000,
+    deadline: null,
     firstMoveDeadline: null,
     drawOffer: null,
     claimableDraw: null,
@@ -61,6 +62,9 @@ describe('formatSpent', () => {
     [59_999, '59 s'],
     [60_000, '1:00'],
     [125_400, '2:05'],
+    [3_599_999, '59:59'],
+    [3_600_000, '1 h 0 min'],
+    [90_000_000, '1 d 1 h'],
     [-5, '0.0 s'],
   ])('%d ms es %s', (ms, expected) => {
     expect(formatSpent(ms)).toBe(expected);

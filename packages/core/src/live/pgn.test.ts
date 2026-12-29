@@ -37,6 +37,7 @@ function view(overrides: Partial<LiveGameView> = {}): LiveGameView {
     isCheck: chess.inCheck(),
     clock: null,
     serverNow: ENDED,
+    deadline: null,
     firstMoveDeadline: null,
     drawOffer: null,
     claimableDraw: null,
@@ -68,6 +69,13 @@ describe('gamePgn', () => {
   it('expresa el ritmo en segundos con incremento', () => {
     const pgn = gamePgn(view({ timeControl: { kind: 'clock', baseMinutes: 3, incrementSeconds: 2 } }), { site: SITE });
     expect(pgn).toContain('[TimeControl "180+2"]');
+  });
+
+  it('por correspondencia el ritmo es "-" y no hay comentarios de reloj', () => {
+    const pgn = gamePgn(view({ timeControl: { kind: 'correspondence', daysPerMove: 3 } }), { site: SITE });
+    expect(pgn).toContain('[TimeControl "-"]');
+    expect(pgn).not.toContain('%clk');
+    expect(pgn).toContain('1. e4 1... e5');
   });
 
   it.each([

@@ -1,6 +1,6 @@
 import type { LiveGameView } from '@menscacs/core';
 import { describe, expect, it } from 'vitest';
-import { canAnalyze, canRematch, colorOf, controlsFor, rematchPath } from './actions';
+import { canAnalyze, canRematch, colorOf, controlsFor, isOngoingCorrespondence, rematchPath } from './actions';
 
 function view(overrides: Partial<LiveGameView> = {}): LiveGameView {
   return {
@@ -18,6 +18,7 @@ function view(overrides: Partial<LiveGameView> = {}): LiveGameView {
     isCheck: false,
     clock: null,
     serverNow: 0,
+    deadline: null,
     firstMoveDeadline: null,
     drawOffer: null,
     claimableDraw: null,
@@ -101,10 +102,19 @@ describe('revancha', () => {
 });
 
 describe('canAnalyze', () => {
-  it('solo se ofrece cuando la partida terminó', () => {
+  it('con reloj solo se ofrece cuando la partida terminó', () => {
     for (const status of ['waiting', 'started', 'declined', 'aborted'] as const) {
       expect(canAnalyze(view({ status }))).toBe(false);
     }
     expect(canAnalyze(view({ status: 'finished' }))).toBe(true);
+  });
+
+  it('por correspondencia también se ofrece mientras se juega, pero no antes de empezar', () => {
+    const timeControl = { kind: 'correspondence', daysPerMove: 3 } as const;
+    expect(canAnalyze(view({ timeControl, status: 'started' }))).toBe(true);
+    expect(isOngoingCorrespondence(view({ timeControl, status: 'started' }))).toBe(true);
+    for (const status of ['waiting', 'declined', 'aborted'] as const) {
+      expect(canAnalyze(view({ timeControl, status }))).toBe(false);
+    }
   });
 });

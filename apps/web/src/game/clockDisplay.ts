@@ -1,4 +1,5 @@
-import type { Color, LiveGameView } from '@menscacs/core';
+import { MS_PER_DAY, type Color, type LiveGameView } from '@menscacs/core';
+import { formatDuration } from './deadline';
 
 /** Por debajo de esto el reloj muestra décimas. */
 export const LOW_TIME_MS = 10_000;
@@ -19,6 +20,8 @@ export function formatSpent(ms: number): string {
   const safe = Math.max(0, ms);
   if (safe < LOW_TIME_MS) return `${(Math.floor(safe / 100) / 10).toFixed(1)} s`;
   if (safe < 60_000) return `${Math.floor(safe / 1000)} s`;
+  // Por correspondencia una jugada tarda horas o días: `m:ss` con miles de minutos no se lee.
+  if (safe >= 3_600_000) return formatDuration(safe);
   const seconds = Math.floor(safe / 1000);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
@@ -33,7 +36,9 @@ export function clockOffset(serverNow: number, localNow: number): number {
   return serverNow - localNow;
 }
 
-const baseMs = (view: LiveGameView): number => view.timeControl.baseMinutes * 60_000;
+/** Tiempo con el que arranca cada uno sin handicap: la base del reloj o los días por jugada. */
+export const baseMs = (view: LiveGameView): number =>
+  view.timeControl.kind === 'clock' ? view.timeControl.baseMinutes * 60_000 : view.timeControl.daysPerMove * MS_PER_DAY;
 
 /** Lo que le queda a un color; solo descuenta al reloj que corre y nunca baja de 0. */
 export function remainingMs(view: LiveGameView, color: Color, localNow: number, offset: number): number {

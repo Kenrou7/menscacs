@@ -3,7 +3,6 @@ import type { LiveGameView } from '@menscacs/core';
 import { useI18n, type MessageKey } from '../i18n';
 import { SummaryList } from './SummaryList';
 import { creatorOf } from './summary';
-import { clockLabel } from '../play/form';
 
 /** Pega el texto en el portapapeles; `false` si el navegador no lo permite. */
 async function copyText(text: string): Promise<boolean> {
@@ -44,7 +43,7 @@ export function HostView({ view }: { view: LiveGameView }) {
           {copy ? t(copy) : ''}
         </p>
         {host && (
-          <SummaryList label={clockLabel(view.timeControl)} category={view.category} color={host.color} handicap={view.handicap} />
+          <SummaryList timeControl={view.timeControl} category={view.category} color={host.color} handicap={view.handicap} />
         )}
         <p>{view.invitee ? t('challenge.host.waitingInvitee', { name: view.invitee }) : t('challenge.host.waiting')}</p>
       </section>

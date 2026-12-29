@@ -1,15 +1,21 @@
-import { DEFAULT_ELO, startingTimes, type Color, type HandicapConfig, type LiveGameView, type TimeCategory } from '@menscacs/core';
-import { clockLabel } from '../play/form';
+import {
+  DEFAULT_ELO,
+  startingTimes,
+  type Color,
+  type HandicapConfig,
+  type LiveGameView,
+  type TimeCategory,
+  type TimeControl,
+} from '@menscacs/core';
 
 export interface InviteSummary {
-  /** `5+3`. */
-  label: string;
+  timeControl: TimeControl;
   category: TimeCategory;
   creator: { username: string; elo: number; color: Color };
   /** El color que juega quien acepta: el opuesto al del creador. */
   guestColor: Color;
-  /** Tiempo inicial de cada uno, en ms. */
-  times: { creator: number; guest: number };
+  /** Tiempo inicial de cada uno, en ms; por correspondencia no hay tiempo de cada uno, solo días por jugada. */
+  times: { creator: number; guest: number } | null;
   handicap: HandicapConfig | null;
 }
 
@@ -38,13 +44,13 @@ export function summarizeInvite(view: LiveGameView, guestElo: number = DEFAULT_E
   if (!creator) return null;
   const guestColor: Color = creator.color === 'white' ? 'black' : 'white';
   const elo = creator.color === 'white' ? { white: creator.elo, black: guestElo } : { white: guestElo, black: creator.elo };
-  const times = startingTimes(view.timeControl, elo, view.handicap);
+  const times = view.timeControl.kind === 'clock' ? startingTimes(view.timeControl, elo, view.handicap) : null;
   return {
-    label: clockLabel(view.timeControl),
+    timeControl: view.timeControl,
     category: view.category,
     creator,
     guestColor,
-    times: { creator: times[creator.color], guest: times[guestColor] },
+    times: times && { creator: times[creator.color], guest: times[guestColor] },
     handicap: view.handicap,
   };
 }

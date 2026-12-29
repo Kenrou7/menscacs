@@ -1,6 +1,6 @@
 import type { TimeCategory } from '../categories';
 import type { DeclaredElo } from '../clock/handicap';
-import type { ClockControl } from '../clock/time-control';
+import type { TimeControl } from '../clock/time-control';
 import type { Color } from '../game/types';
 import { isTimeCategory } from '../account/elo';
 
@@ -30,7 +30,7 @@ export interface PlayerGameEntry {
   /** Elo del dueño del perfil al empezar la partida. */
   elo: number;
   category: TimeCategory;
-  timeControl: ClockControl;
+  timeControl: TimeControl;
   status: 'finished' | 'aborted';
   winner: Color | null;
   reason: string | null;

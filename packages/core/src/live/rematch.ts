@@ -1,5 +1,5 @@
 import type { HandicapConfig } from '../clock/handicap';
-import type { ClockControl } from '../clock/time-control';
+import type { TimeControl } from '../clock/time-control';
 import type { Color } from '../game/types';
 import { colorOf, opposite } from './replay';
 import type { LiveErrorCode, LiveGameState, LiveInvitee } from './types';
@@ -8,7 +8,7 @@ import type { LiveErrorCode, LiveGameState, LiveInvitee } from './types';
 export interface RematchOffer {
   /** Revancha ya armada para esta partida (por cualquiera de los dos); `null` si no hay. */
   existing: string | null;
-  timeControl: ClockControl;
+  timeControl: TimeControl;
   handicap: HandicapConfig | null;
   /** Color de quien la pide: el opuesto al que tuvo. */
   color: Color;

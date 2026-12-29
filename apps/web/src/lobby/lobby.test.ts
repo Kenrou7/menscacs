@@ -39,12 +39,24 @@ describe('parseLobbyMessage', () => {
       incoming: [],
       outgoing: [entry('b', { invitee: 'beto' })],
       live: [liveEntry('c')],
+      correspondence: [{ gameId: 'd', opponent: 'caro', color: 'white', myTurn: true, deadline: 5000 }],
     };
     expect(parseLobbyMessage(JSON.stringify(message))).toEqual(message);
   });
 
+  it('exige `correspondence` válido', () => {
+    const base = { type: 'lobby', open: [], incoming: [], outgoing: [], live: [] };
+    expect(parseLobbyMessage(JSON.stringify(base))).toBeNull();
+    expect(parseLobbyMessage(JSON.stringify({ ...base, correspondence: 'x' }))).toBeNull();
+    const game = { gameId: 'd', opponent: 'caro', color: 'white', myTurn: true, deadline: 5000 };
+    expect(parseLobbyMessage(JSON.stringify({ ...base, correspondence: [game] }))).not.toBeNull();
+    for (const bad of [{ ...game, color: 'rojo' }, { ...game, myTurn: 'si' }, { ...game, deadline: 'hoy' }, { ...game, opponent: 3 }]) {
+      expect(parseLobbyMessage(JSON.stringify({ ...base, correspondence: [bad] }))).toBeNull();
+    }
+  });
+
   it('exige `live` válido', () => {
-    const base = { type: 'lobby', open: [], incoming: [], outgoing: [] };
+    const base = { type: 'lobby', open: [], incoming: [], outgoing: [], correspondence: [] };
     expect(parseLobbyMessage(JSON.stringify(base))).toBeNull();
     expect(parseLobbyMessage(JSON.stringify({ ...base, live: 'x' }))).toBeNull();
     expect(parseLobbyMessage(JSON.stringify({ ...base, live: [{ ...liveEntry('c'), white: null }] }))).toBeNull();
@@ -55,9 +67,11 @@ describe('parseLobbyMessage', () => {
     expect(parseLobbyMessage('no es json')).toBeNull();
     expect(parseLobbyMessage('null')).toBeNull();
     expect(parseLobbyMessage(JSON.stringify({ type: 'state' }))).toBeNull();
-    expect(parseLobbyMessage(JSON.stringify({ type: 'lobby', open: [], incoming: [], live: [] }))).toBeNull();
+    expect(parseLobbyMessage(JSON.stringify({ type: 'lobby', open: [], incoming: [], live: [], correspondence: [] }))).toBeNull();
     expect(
-      parseLobbyMessage(JSON.stringify({ type: 'lobby', open: [{ gameId: 1 }], incoming: [], outgoing: [], live: [] })),
+      parseLobbyMessage(
+        JSON.stringify({ type: 'lobby', open: [{ gameId: 1 }], incoming: [], outgoing: [], live: [], correspondence: [] }),
+      ),
     ).toBeNull();
   });
 });

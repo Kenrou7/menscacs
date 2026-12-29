@@ -1,7 +1,7 @@
 import type { PublicLobbyEntry } from '@menscacs/core';
 import { Link } from '../components/Link';
 import { useI18n } from '../i18n';
-import { clockLabel } from '../play/form';
+import { rhythmLabel } from '../play/rhythm';
 import { canAccept, guestColorOf, newestFirst } from './entries';
 import { useLobby } from './LobbyProvider';
 import './lobby.css';
@@ -14,7 +14,7 @@ function OpenGame({ entry }: { entry: PublicLobbyEntry }) {
         <span className="open-game-player">
           {t('lobby.entry.player', { name: entry.creator.username, elo: entry.creator.elo })}
         </span>
-        <span>{t('lobby.entry.rhythm', { label: clockLabel(entry.timeControl), category: t(`category.${entry.category}`) })}</span>
+        <span>{t('lobby.entry.rhythm', { label: rhythmLabel(entry.timeControl, t), category: t(`category.${entry.category}`) })}</span>
         <span>{t('lobby.entry.yourColor', { color: t(`play.color.${guestColorOf(entry)}`) })}</span>
         {entry.handicap && <span>{t('lobby.entry.handicap')}</span>}
       </div>

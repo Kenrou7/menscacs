@@ -79,7 +79,14 @@ describe('parseCreateGameRequest', () => {
     expect(err({})).toEqual({ ok: false, error: 'invalid_time_control' });
     expect(err({ timeControl: { ...clock, baseMinutes: 0 } })).toEqual({ ok: false, error: 'invalid_time_control' });
     expect(err({ timeControl: { kind: 'clock', baseMinutes: '5', incrementSeconds: 0 } })).toEqual({ ok: false, error: 'invalid_time_control' });
-    expect(err({ timeControl: { kind: 'correspondence', daysPerMove: 3 } })).toEqual({ ok: false, error: 'unsupported_time_control' });
+    expect(err({ timeControl: { kind: 'correspondence', daysPerMove: 0 } })).toEqual({ ok: false, error: 'invalid_time_control' });
+    expect(err({ timeControl: { kind: 'correspondence', daysPerMove: 15 } })).toEqual({ ok: false, error: 'invalid_time_control' });
+    expect(err({ timeControl: { kind: 'correspondence', daysPerMove: 1.5 } })).toEqual({ ok: false, error: 'invalid_time_control' });
+    expect(err({ timeControl: { kind: 'correspondence', daysPerMove: '3' } })).toEqual({ ok: false, error: 'invalid_time_control' });
+    expect(err({ timeControl: { kind: 'correspondence', daysPerMove: 3 }, handicap: { percentPerStep: 20, eloPerStep: 200 } })).toEqual({
+      ok: false,
+      error: 'invalid_handicap',
+    });
     expect(err({ timeControl: clock, color: 'rojo' })).toEqual({ ok: false, error: 'invalid_color' });
     expect(err({ timeControl: clock, handicap: { percentPerStep: 0, eloPerStep: 200 } })).toEqual({ ok: false, error: 'invalid_handicap' });
     expect(err({ timeControl: clock, handicap: 'si' })).toEqual({ ok: false, error: 'invalid_handicap' });

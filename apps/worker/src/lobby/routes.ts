@@ -1,4 +1,4 @@
-import type { Color, LiveEntry, LiveGameView, LobbyEntry } from '@menscacs/core';
+import type { Color, CorrespondenceEntry, LiveEntry, LiveGameView, LobbyEntry } from '@menscacs/core';
 import type { Deps, Env } from '../env';
 import { USER_HEADER } from '../game/room';
 import { json } from '../http';
@@ -12,7 +12,11 @@ function lobbyStub(env: Env): DurableObjectStub {
   return env.LOBBY.get(env.LOBBY.idFromName('lobby'));
 }
 
-async function callLobby(env: Env, path: '/add' | '/remove' | '/start' | '/end', body: unknown): Promise<void> {
+async function callLobby(
+  env: Env,
+  path: '/add' | '/remove' | '/start' | '/correspondence' | '/end',
+  body: unknown,
+): Promise<void> {
   const response = await lobbyStub(env).fetch(`${LOBBY_URL}${path}`, { method: 'POST', body: JSON.stringify(body) });
   if (!response.ok) throw new Error(`lobby ${path}: respondió ${response.status}`);
 }
@@ -59,6 +63,11 @@ export function startInLobby(env: Env, game: LiveGameView): Promise<void> {
     startedAt: game.serverNow,
   };
   return callLobby(env, '/start', { gameId: game.id, live });
+}
+
+/** Una partida por correspondencia empezó o cambió el turno: sale de la espera y de ahí a "tus partidas". */
+export function setCorrespondenceInLobby(env: Env, entry: CorrespondenceEntry): Promise<void> {
+  return callLobby(env, '/correspondence', entry);
 }
 
 /** La partida terminó o se anuló: ya no está en curso. */

@@ -1,7 +1,8 @@
 import type { TimeCategory } from '../categories';
 import type { ClockState } from '../clock/clock';
 import type { HandicapConfig } from '../clock/handicap';
-import type { ClockControl } from '../clock/time-control';
+import type { CorrespondenceState } from '../clock/correspondence';
+import type { TimeControl } from '../clock/time-control';
 import type { Color, DrawClaimReason, GameResult, PromotionPiece } from '../game/types';
 
 /** Plazo para la primera jugada de blancas en partidas sueltas con reloj. */
@@ -18,7 +19,6 @@ export type LiveErrorCode =
   | 'invalid_message'
   | 'invalid_body'
   | 'invalid_time_control'
-  | 'unsupported_time_control'
   | 'invalid_color'
   | 'invalid_handicap'
   | 'invalid_opponent'
@@ -71,7 +71,7 @@ export interface LiveMove {
 export interface LiveGameState {
   id: string;
   status: LiveStatus;
-  timeControl: ClockControl;
+  timeControl: TimeControl;
   category: TimeCategory;
   handicap: HandicapConfig | null;
   players: { white: LivePlayer | null; black: LivePlayer | null };
@@ -79,6 +79,8 @@ export interface LiveGameState {
   invitee?: LiveInvitee | null;
   startingMs: { white: number; black: number } | null;
   clock: ClockState | null;
+  /** Plazo por jugada de las partidas por correspondencia empezadas. Ausente = null. */
+  correspondence?: CorrespondenceState | null;
   moves: LiveMove[];
   drawOffer: Color | null;
   firstMoveDeadline: number | null;
@@ -110,7 +112,7 @@ export type LiveAction =
 export interface LiveGameView {
   id: string;
   status: LiveStatus;
-  timeControl: ClockControl;
+  timeControl: TimeControl;
   category: TimeCategory;
   handicap: HandicapConfig | null;
   players: {
@@ -126,6 +128,8 @@ export interface LiveGameView {
   isCheck: boolean;
   clock: { whiteMs: number; blackMs: number; running: Color | null } | null;
   serverNow: number;
+  /** Instante límite de quien tiene el turno; solo en correspondencia empezada. */
+  deadline: number | null;
   firstMoveDeadline: number | null;
   drawOffer: Color | null;
   claimableDraw: DrawClaimReason | null;

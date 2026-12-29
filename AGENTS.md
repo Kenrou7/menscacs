@@ -41,7 +41,7 @@ Plataforma sencilla de ajedrez online, al estilo de chess.com o lichess: partida
 Toda partida tiene control de tiempo.
 
 - **Con reloj:** base de 1 a 180 min e incremento de 0 a 30 s por jugada.
-- **Por correspondencia:** de 1 a 14 días por jugada; el plazo se renueva en cada una.
+- **Por correspondencia:** de 1 a 14 días por jugada; el plazo se renueva en cada una. Sin handicap ni premove. *(supuesto)* El plazo de blancas arranca al aceptarse la partida, y vencido se pierde (o son tablas si el rival no tiene material) aunque no se haya jugado nada: no hay anulación.
 
 | Categoría | Español | Inglés | Duración estimada (base + 40 × incremento) |
 |---|---|---|---|
@@ -89,6 +89,9 @@ Ejemplos con base de 5 min y valores por defecto (son tests obligatorios):
 - **Mover:** arrastrando o tocando origen y destino. Al coronar se elige la pieza.
 - **Premove:** una jugada anticipada en partidas con reloj. Se ejecuta apenas llega la del rival, sin demora visible, y se cancela si ya no es legal.
 - **Correspondencia:** cada jugada se confirma antes de enviarla. La portada muestra en cuáles te toca.
+  - *(supuesto)* La portada tiene la sección "Tus partidas por correspondencia" (solo con cuenta): rival, de quién es el turno y lo que queda del plazo, primero las que te tocan. Estas partidas no aparecen en la lista de partidas en curso.
+  - *(supuesto)* Las abiertas y los desafíos por correspondencia no se retiran cuando el creador se va de la app: duran 14 días desde que se crearon.
+  - *(supuesto)* Lo que se mueve en el tablero de análisis de una partida por correspondencia en curso no se guarda en la cuenta.
 - **Reconexión:** automática; el reloj sigue corriendo.
 - **Revancha:** mismas condiciones (ritmo y handicap) y colores invertidos. *(supuesto)* Es un desafío por nombre al rival, que se ofrece al terminar o anularse la partida; si los dos la piden, se usa la misma partida.
 - **Espectadores:** cualquiera con el link mira en vivo (jugadas y relojes), con o sin cuenta, sin poder actuar. La portada lista las partidas en curso: entran al aceptarse y salen al terminar o anularse.
