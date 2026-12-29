@@ -3,6 +3,7 @@ import type { MessageKey } from '../i18n';
 import type { RouteName } from '../router/routes';
 import { ChallengePage } from '../challenge/ChallengePage';
 import { GamePage } from '../game/GamePage';
+import { PlayerPage } from '../player/PlayerPage';
 import { PlayPage } from '../play/PlayPage';
 import { AnalysisPage } from '../analysis/AnalysisPage';
 import { FreeBoard } from './FreeBoard';
@@ -33,7 +34,7 @@ export const PAGES: Record<RouteName, Page> = {
   tournaments: placeholder('page.tournaments.title'),
   tournamentNew: placeholder('page.tournamentNew.title'),
   tournament: placeholder('page.tournament.title'),
-  player: placeholder('page.player.title'),
+  player: { titleKey: 'page.player.title', element: <PlayerPage /> },
   settings: { titleKey: 'page.settings.title', element: <Settings /> },
   login: { titleKey: 'page.login.title', element: <Login /> },
   onboarding: { titleKey: 'page.onboarding.title', element: <Onboarding /> },
