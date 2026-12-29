@@ -2,7 +2,7 @@ import { validateUsername } from '../account/username';
 import type { HandicapConfig } from '../clock/handicap';
 import type { ClockControl } from '../clock/time-control';
 import { asRecord, parseHandicap, parseTimeControl } from '../live/protocol';
-import type { TournamentSystem } from './types';
+import type { GameResult, TournamentSystem } from './types';
 
 export const TOURNAMENT_NAME_LIMITS = { min: 3, max: 60 } as const;
 export const TOURNAMENT_BREAK_LIMITS = { min: 0, max: 5 } as const;
@@ -95,6 +95,24 @@ export function parseRemovePlayerRequest(raw: unknown): TournamentParse<RemovePl
   if (!record) return INVALID_BODY;
   const username = validateUsername(record.username);
   return username.ok ? { ok: true, value: { username: username.value } } : INVALID;
+}
+
+export interface CorrectResultRequest {
+  gameId: string;
+  result: GameResult;
+}
+
+/** Largo máximo de un id de partida. */
+const GAME_ID_MAX = 64;
+
+/** Qué partida corrige el organizador y con qué resultado (visto desde las blancas). */
+export function parseCorrectResultRequest(raw: unknown): TournamentParse<CorrectResultRequest> {
+  const record = asRecord(raw);
+  if (!record) return INVALID_BODY;
+  const { gameId, result } = record;
+  if (typeof gameId !== 'string' || gameId.length === 0 || gameId.length > GAME_ID_MAX) return INVALID_BODY;
+  if (result !== 'white' && result !== 'black' && result !== 'draw') return INVALID_BODY;
+  return { ok: true, value: { gameId, result } };
 }
 
 /** Cambio de rondas de un torneo que ya existe; el rango depende de su sistema. */

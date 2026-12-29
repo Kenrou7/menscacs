@@ -17,6 +17,7 @@ const STATUS: Record<TournamentApiErrorCode, number> = {
   not_started: 409,
   already_finished: 409,
   already_withdrawn: 409,
+  game_in_progress: 409,
   upgrade_required: 426,
 };
 

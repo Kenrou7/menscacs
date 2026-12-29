@@ -96,6 +96,70 @@ test('el organizador crea un torneo suizo, la gente se inscribe por el link y el
   for (const seat of [organizer, ana, beto, guest]) await seat.context.close();
 });
 
+test('americano: el cuadro de cruces lleva a la partida y el organizador corrige un resultado a la vista de todos', async ({ browser }, info) => {
+  const organizer = await newSeat(browser, info, 'org');
+  const players = [await newSeat(browser, info, 'ana'), await newSeat(browser, info, 'beto'), await newSeat(browser, info, 'carla')];
+  const guest = await newSeat(browser, info, 'invitado', false);
+  const page = organizer.page;
+
+  await page.goto('/tournaments/new');
+  await page.getByLabel('Nombre del torneo (3 a 60 caracteres)').fill(`Liga ${organizer.name}`);
+  await page.getByLabel('Americano').check();
+  await page.getByRole('button', { name: 'Crear torneo' }).click();
+  await expect(page).toHaveURL(/\/tournaments\/[A-Za-z0-9_-]+$/);
+  const url = page.url();
+  for (const seat of players) {
+    await seat.page.goto(url);
+    await seat.page.getByRole('button', { name: 'Inscribirme' }).click();
+    await expect(seat.page.getByText('Estás inscripto en este torneo.')).toBeVisible();
+  }
+  await page.reload();
+  await page.getByRole('button', { name: 'Empezar torneo' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Sí, empezar' }).click();
+  await expect(page.getByTestId('tournament-status')).toHaveText('Empezado');
+
+  // La ronda 1 tiene una partida (y un libre): blancas abandona y ganan las negras.
+  const firstGame = page.getByTestId('tournament-game').first();
+  const link = firstGame.getByRole('link');
+  const [whiteName] = (await link.innerText()).split(' – ');
+  const gameHref = (await link.getAttribute('href')) ?? '';
+  const white = players.find((seat) => seat.name === whiteName);
+  if (!white) throw new Error(`no se encontró a las blancas: ${whiteName}`);
+  await white.page.goto(gameHref);
+  await white.page.getByRole('button', { name: 'Abandonar' }).click();
+  await white.page.getByRole('dialog').getByRole('button', { name: 'Sí, abandonar' }).click();
+  await expect(white.page.getByTestId('game-status')).toHaveText('Ganan las negras por abandono');
+
+  // El cuadro muestra el resultado de las dos filas y cada uno lleva a la partida.
+  const crossResults = (seat: { page: typeof page }) => seat.page.getByTestId('tournament-crosstable').getByTestId('cross-result');
+  await expect(crossResults(organizer)).toHaveCount(2);
+  expect((await crossResults(organizer).allInnerTexts()).sort()).toEqual(['0', '1']);
+  await expect(crossResults(organizer).first()).toHaveAttribute('href', gameHref);
+
+  // Quien mira sin cuenta lo ve, y nadie más que el organizador puede corregir.
+  await guest.page.goto(url);
+  await expect(crossResults(guest)).toHaveCount(2);
+  await expect(guest.page.getByTestId('correct-open')).toHaveCount(0);
+  await expect(page.getByTestId('tournament-corrections')).toHaveCount(0);
+
+  // El organizador corrige a tablas.
+  await firstGame.getByTestId('correct-open').click();
+  await page.getByLabel('Nuevo resultado').selectOption('draw');
+  await page.getByTestId('correct-save').click();
+  await expect(firstGame.getByTestId('game-corrected')).toBeVisible();
+  await expect(crossResults(organizer)).toHaveText(['½', '½']);
+  const correction = page.getByTestId('correction-item');
+  await expect(correction).toHaveCount(1);
+  await expect(correction).toContainText(organizer.name);
+  await expect(correction).toContainText('0-1 → ½-½');
+
+  // El resto lo ve al instante, sin recargar.
+  await expect(crossResults(guest)).toHaveText(['½', '½']);
+  await expect(guest.page.getByTestId('correction-item')).toContainText(organizer.name);
+
+  for (const seat of [organizer, ...players, guest]) await seat.context.close();
+});
+
 test('un torneo americano se crea con vueltas y crear pide cuenta', async ({ browser }, info) => {
   const guest = await newSeat(browser, info, 'invitado', false);
   await guest.page.goto('/tournaments/new');

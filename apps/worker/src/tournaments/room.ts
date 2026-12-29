@@ -1,5 +1,6 @@
 import {
   advance,
+  correctResult,
   liveViewOf,
   recordResult,
   startRun,
@@ -17,7 +18,7 @@ import { callRoom } from '../game/gateway';
 import { USER_HEADER, type RoomContext, type RoomSocket, type TournamentGameBody } from '../game/room';
 import { json } from '../http';
 import { startInLobby } from '../lobby/routes';
-import { type ResultBody, type RoomPlayer, type StartBody, type WithdrawBody } from './gateway';
+import { type CorrectBody, type ResultBody, type RoomPlayer, type StartBody, type WithdrawBody } from './gateway';
 import { changeStatus } from './store';
 
 /** Si crear una partida o cerrar el torneo en D1 falla, la alarma lo reintenta pasado este tiempo. */
@@ -64,6 +65,8 @@ export class TournamentRoom {
         return this.exclusive(async () => this.start((await request.json()) as StartBody));
       case 'POST /result':
         return this.exclusive(async () => this.result((await request.json()) as ResultBody));
+      case 'POST /correct':
+        return this.exclusive(async () => this.correct((await request.json()) as CorrectBody));
       case 'POST /withdraw':
         return this.withdraw((await request.json()) as WithdrawBody);
       case 'GET /view':
@@ -111,6 +114,20 @@ export class TournamentRoom {
     const now = this.deps.now();
     const run = recordResult(record.run, body.gameId, body.result, now);
     if (run !== record.run) await this.commit({ ...record, run }, now);
+    return json({ ok: true });
+  }
+
+  /**
+   * El organizador corrige el resultado de una partida terminada. Solo cambia el torneo (tabla, cruces y
+   * rondas que falten): el registro de la partida, en su propio Durable Object y en D1, queda como estaba.
+   */
+  private async correct(body: CorrectBody): Promise<Response> {
+    const record = await this.load();
+    if (!record) return fail('not_started');
+    const now = this.deps.now();
+    const step = correctResult(record.run, body.gameId, body.result, body.by, now);
+    if (!step.ok) return fail(step.error);
+    if (step.state !== record.run) await this.commit({ ...record, run: step.state }, now);
     return json({ ok: true });
   }
 

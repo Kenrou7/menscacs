@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   isValidRounds,
   maxSwissRounds,
+  parseCorrectResultRequest,
   parseCreateTournamentRequest,
   parseRemovePlayerRequest,
   parseRoundsRequest,
@@ -153,5 +154,28 @@ describe('rondas de suizo', () => {
 
   it('la sugerencia nunca supera el máximo', () => {
     for (let n = 2; n <= 64; n += 1) expect(suggestedSwissRounds(n)).toBeLessThanOrEqual(maxSwissRounds(n));
+  });
+});
+
+describe('parseCorrectResultRequest', () => {
+  it('acepta una partida y un resultado', () => {
+    for (const result of ['white', 'black', 'draw']) {
+      expect(parseCorrectResultRequest({ gameId: 'abc', result })).toEqual({ ok: true, value: { gameId: 'abc', result } });
+    }
+  });
+
+  it('rechaza lo que no es un cuerpo válido', () => {
+    const bad = [
+      null,
+      'x',
+      [],
+      {},
+      { gameId: '', result: 'draw' },
+      { gameId: 'a'.repeat(65), result: 'draw' },
+      { gameId: 3, result: 'draw' },
+      { gameId: 'abc', result: 'tablas' },
+      { gameId: 'abc' },
+    ];
+    for (const body of bad) expect(parseCorrectResultRequest(body)).toEqual({ ok: false, error: 'invalid_body' });
   });
 });

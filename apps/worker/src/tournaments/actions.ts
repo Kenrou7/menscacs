@@ -1,4 +1,4 @@
-import { maxSwissRounds, parseRemovePlayerRequest, parseRoundsRequest, type TournamentStatus } from '@menscacs/core';
+import { maxSwissRounds, parseCorrectResultRequest, parseRemovePlayerRequest, parseRoundsRequest, type TournamentStatus } from '@menscacs/core';
 import type { Deps, Env } from '../env';
 import { readJson } from '../request';
 import { findUserByUsername } from '../users';
@@ -117,11 +117,27 @@ async function leaveRunning(context: ActionContext): Promise<Response> {
   return reply.ok ? answer(context) : fail(reply.error);
 }
 
+/** El organizador corrige el resultado de una partida terminada; la sala anota quién lo hizo. */
+async function correct(context: ActionContext): Promise<Response> {
+  const { env, request, row, actor } = context;
+  if (row.status !== 'started' && row.status !== 'finished') return fail('not_started');
+  const body = await readJson(request);
+  const parsed = parseCorrectResultRequest(body.ok ? body.value : null);
+  if (!parsed.ok) return fail(parsed.error);
+  await liveOf(env, row, actor.id);
+  const reply = await callTournament(env, row.id, '/correct', {
+    method: 'POST',
+    body: { ...parsed.value, by: row.organizer_name },
+  });
+  return reply.ok ? answer(context) : fail(reply.error);
+}
+
 /** Acciones de cualquier usuario con nombre. */
 const PLAYER_ACTIONS = { join, leave, withdraw: leaveRunning } satisfies Record<string, Handler>;
 
 /** Acciones que solo puede hacer el organizador. */
 const ORGANIZER_ACTIONS = {
+  correct,
   close: reopening('registration', 'closed'),
   open: reopening('closed', 'registration'),
   remove,
