@@ -16,6 +16,7 @@ describe('matchRoute', () => {
     ['/login', 'login', {}],
     ['/onboarding', 'onboarding', {}],
     ['/privacy', 'privacy', {}],
+    ['/board', 'board', {}],
   ])('%s es %s', (path, name, params) => {
     expect(matchRoute(path)).toEqual({ name, params });
   });

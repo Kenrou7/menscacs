@@ -160,6 +160,18 @@
   cursor: pointer;
 }
 
+/* Tiempo que tardó la jugada: va debajo y más chico; sigue siendo texto, no solo color. */
+.move-time {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.move-button[aria-current='true'] .move-time {
+  color: inherit;
+}
+
 .move-button:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: -3px;

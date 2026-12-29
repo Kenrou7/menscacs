@@ -15,6 +15,7 @@ export {
   withdrawAbsent,
 } from './lobby';
 export type { LiveEntry, LobbyEntry, LobbyMessage, LobbyState, LobbyView, PublicLobbyEntry } from './lobby';
+export { gamePgn } from './pgn';
 export { parseClientMessage, parseCreateGameRequest } from './protocol';
 export type { ClientMessage, CreateGameRequest, LiveParse, ServerMessage } from './protocol';
 export { colorOf } from './replay';

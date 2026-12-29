@@ -4,6 +4,7 @@ export type RouteName =
   | 'challenge'
   | 'game'
   | 'analysis'
+  | 'board'
   | 'tournaments'
   | 'tournamentNew'
   | 'tournament'
@@ -34,6 +35,7 @@ const PATTERNS: readonly { name: RouteName; path: string }[] = [
   { name: 'login', path: '/login' },
   { name: 'onboarding', path: '/onboarding' },
   { name: 'privacy', path: '/privacy' },
+  { name: 'board', path: '/board' },
 ];
 
 const NOT_FOUND: Route = { name: 'notFound', params: {} };

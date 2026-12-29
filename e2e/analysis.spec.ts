@@ -1,0 +1,148 @@
+import { test, expect, type Locator, type Page } from '@playwright/test';
+import { newSeat, type Seat } from './seats';
+
+const square = (page: Page, name: string) => page.locator(`[data-square="${name}"]`);
+
+/** Mueve en la página de `mover` y espera a que `other` vea la jugada (la casilla de origen queda vacía). */
+async function play(mover: Seat, other: Seat, from: string, to: string): Promise<void> {
+  await square(mover.page, from).click();
+  await square(mover.page, to).click();
+  await expect(square(other.page, from)).not.toHaveAttribute('data-piece', /.+/);
+}
+
+/** Dedo sobre un contenedor: pointer events táctiles, que es lo que escucha la revisión. */
+async function swipe(target: Locator, dx: number): Promise<void> {
+  const common = { pointerType: 'touch', pointerId: 7, isPrimary: true, clientY: 300 };
+  await target.dispatchEvent('pointerdown', { ...common, clientX: 200 });
+  await target.dispatchEvent('pointerup', { ...common, clientX: 200 + dx });
+}
+
+async function newGame(white: Seat, black: Seat): Promise<string> {
+  const created = await white.page.request.post('/api/games', {
+    data: { timeControl: { kind: 'clock', baseMinutes: 5, incrementSeconds: 0 }, color: 'white', handicap: null },
+  });
+  expect(created.ok()).toBe(true);
+  const { id } = (await created.json()) as { id: string };
+  expect((await black.page.request.post(`/api/games/${id}/join`)).ok()).toBe(true);
+  return id;
+}
+
+test('se revisa una partida terminada: jugadas, tiempos, resultado y PGN', async ({ browser }, info) => {
+  const white = await newSeat(browser, info, 'blancas');
+  const black = await newSeat(browser, info, 'negras');
+  const id = await newGame(white, black);
+  await white.page.goto(`/game/${id}`);
+  await black.page.goto(`/game/${id}`);
+
+  // Mate del pastor: 1.e4 e5 2.Qh5 Nc6 3.Bc4 Nf6 4.Qxf7#
+  await play(white, black, 'e2', 'e4');
+  await play(black, white, 'e7', 'e5');
+  await play(white, black, 'd1', 'h5');
+  await play(black, white, 'b8', 'c6');
+  await play(white, black, 'f1', 'c4');
+  await play(black, white, 'g8', 'f6');
+  await square(white.page, 'h5').click();
+  await square(white.page, 'f7').click();
+
+  const link = white.page.getByTestId('analysis-link');
+  await expect(link).toBeVisible();
+  await link.click();
+  await expect(white.page).toHaveURL(new RegExp(`/game/${id}/analysis$`));
+  const page = white.page;
+
+  await expect(page.getByTestId('analysis-result')).toHaveText('Ganan las blancas por jaque mate');
+  await expect(page.getByTestId('analysis-rhythm')).toContainText('5+0');
+  await expect(page.getByTestId('move-time')).toHaveCount(7);
+  // Quien jugó con blancas ve las blancas abajo, y arranca en la posición final.
+  await expect(square(page, 'f7')).toHaveAttribute('data-piece', 'wQ');
+  await expect(page.getByTestId('clock-white')).toBeVisible();
+
+  // Botones.
+  await page.getByRole('button', { name: 'Ir al inicio' }).click();
+  await expect(square(page, 'e2')).toHaveAttribute('data-piece', 'wP');
+  await expect(page.getByTestId('clock-white')).toHaveText('5:00');
+  await page.getByRole('button', { name: 'Jugada siguiente' }).click();
+  await expect(square(page, 'e4')).toHaveAttribute('data-piece', 'wP');
+  await page.getByRole('button', { name: 'Jugada anterior' }).click();
+  await expect(square(page, 'e4')).not.toHaveAttribute('data-piece', /.+/);
+  await page.getByRole('button', { name: 'Ir a la última jugada' }).click();
+  await expect(square(page, 'f7')).toHaveAttribute('data-piece', 'wQ');
+
+  // Clic en una jugada: 2...Nc6.
+  await page.locator('[data-ply="4"]').click();
+  await expect(square(page, 'c6')).toHaveAttribute('data-piece', 'bN');
+  await expect(square(page, 'f1')).toHaveAttribute('data-piece', 'wB');
+
+  // Flechas del teclado.
+  await page.keyboard.press('ArrowRight');
+  await expect(square(page, 'c4')).toHaveAttribute('data-piece', 'wB');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await expect(square(page, 'c6')).not.toHaveAttribute('data-piece', /.+/);
+  await page.keyboard.press('Home');
+  await expect(square(page, 'e2')).toHaveAttribute('data-piece', 'wP');
+  await page.keyboard.press('End');
+  await expect(square(page, 'f7')).toHaveAttribute('data-piece', 'wQ');
+
+  // Gesto horizontal con el dedo: derecha retrocede, izquierda avanza.
+  const area = page.locator('.analysis-swipe');
+  await swipe(area, 90);
+  await expect(square(page, 'f7')).toHaveAttribute('data-piece', 'bP');
+  await swipe(area, -90);
+  await expect(square(page, 'f7')).toHaveAttribute('data-piece', 'wQ');
+  // Un gesto corto no mueve nada.
+  await swipe(area, 10);
+  await expect(square(page, 'f7')).toHaveAttribute('data-piece', 'wQ');
+
+  // PGN.
+  await page.getByText('Ver PGN').click();
+  const text = page.getByTestId('pgn-text');
+  await expect(text).toHaveValue(/\[Result "1-0"\]/);
+  await expect(text).toHaveValue(/Qxf7#/);
+  await expect(text).toHaveValue(/\[%clk 0:0\d:\d\d\]/);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Descargar PGN' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe(`menscacs-${id}.pgn`);
+
+  // Quien mira sin haber jugado también puede revisarla.
+  const guest = await newSeat(browser, info, 'invitado', false);
+  await guest.page.goto(`/game/${id}/analysis`);
+  await expect(guest.page.getByTestId('analysis-result')).toHaveText('Ganan las blancas por jaque mate');
+
+  for (const seat of [white, black, guest]) await seat.context.close();
+});
+
+test('con las negras el tablero de la revisión arranca desde su lado', async ({ browser }, info) => {
+  const white = await newSeat(browser, info, 'blancas');
+  const black = await newSeat(browser, info, 'negras');
+  const id = await newGame(white, black);
+  await white.page.goto(`/game/${id}`);
+  await white.page.getByRole('button', { name: 'Abandonar' }).click();
+  await white.page.getByRole('dialog').getByRole('button', { name: 'Sí, abandonar' }).click();
+  await black.page.goto(`/game/${id}/analysis`);
+  await expect(black.page.getByTestId('analysis-result')).toHaveText('Ganan las negras por abandono');
+  // Sin jugadas no hay nada que recorrer, pero la pantalla y el PGN existen.
+  await expect(black.page.locator('.board-file').first()).toHaveText('h');
+  await black.page.getByText('Ver PGN').click();
+  await expect(black.page.getByTestId('pgn-text')).toHaveValue(/\[Result "0-1"\]/);
+  for (const seat of [white, black]) await seat.context.close();
+});
+
+test('una partida en curso no se puede revisar todavía', async ({ browser }, info) => {
+  const white = await newSeat(browser, info, 'blancas');
+  const black = await newSeat(browser, info, 'negras');
+  const id = await newGame(white, black);
+  await white.page.goto(`/game/${id}/analysis`);
+  await expect(white.page.getByTestId('analysis-unavailable')).toHaveText('La revisión está disponible cuando la partida termina.');
+  await expect(white.page.getByRole('grid', { name: 'Tablero de ajedrez' })).toHaveCount(0);
+  await white.page.getByRole('link', { name: 'Ir a la partida' }).click();
+  await expect(white.page).toHaveURL(new RegExp(`/game/${id}$`));
+  for (const seat of [white, black]) await seat.context.close();
+});
+
+test('una partida que no existe muestra el aviso', async ({ page }) => {
+  await page.goto('/game/no-existe-nunca/analysis');
+  await expect(page.getByRole('heading', { name: 'No encontramos esta partida' })).toBeVisible();
+});

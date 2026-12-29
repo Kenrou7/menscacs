@@ -25,7 +25,7 @@ async function drag(page: Page, from: string, to: string): Promise<void> {
 }
 
 test('muestra las coordenadas a-h y 1-8 y las sigue mostrando al girar el tablero', async ({ page }) => {
-  await page.goto('/game/x/analysis');
+  await page.goto('/board');
   await expect(board(page)).toBeVisible();
   await expect(page.locator('.board-file')).toHaveText(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']);
   await expect(page.locator('.board-rank')).toHaveText(['8', '7', '6', '5', '4', '3', '2', '1']);
@@ -41,7 +41,7 @@ test('muestra las coordenadas a-h y 1-8 y las sigue mostrando al girar el tabler
 });
 
 test('las franjas muestran Negras arriba y Blancas abajo, sin Elo, y se intercambian al girar', async ({ page }) => {
-  await page.goto('/game/x/analysis');
+  await page.goto('/board');
   const strips = page.locator('.player-strip');
   await expect(strips).toHaveText(['Negras', 'Blancas']);
   await expect(page.locator('.player-strip-elo')).toHaveCount(0);
@@ -54,7 +54,7 @@ test('las franjas muestran Negras arriba y Blancas abajo, sin Elo, y se intercam
 });
 
 test('las piezas son los SVG servidos por la app y cargan', async ({ page }) => {
-  await page.goto('/game/x/analysis');
+  await page.goto('/board');
   const pieces = page.locator('.board-piece img.piece');
   await expect(pieces).toHaveCount(32);
   await expect(square(page, 'e1').locator('img')).toHaveAttribute('src', '/pieces/wK.svg');
@@ -65,7 +65,7 @@ test('las piezas son los SVG servidos por la app y cargan', async ({ page }) => 
 });
 
 test('el tablero cuadrado cabe en el ancho disponible y bloquea el desplazamiento táctil', async ({ page }, info) => {
-  await page.goto('/game/x/analysis');
+  await page.goto('/board');
   const box = await board(page).boundingBox();
   expect(box).not.toBeNull();
   expect(Math.abs(box!.width - box!.height)).toBeLessThanOrEqual(1);
@@ -78,7 +78,7 @@ test('el tablero cuadrado cabe en el ancho disponible y bloquea el desplazamient
 });
 
 test('mover tocando origen y destino marca destinos, última jugada y la anuncia', async ({ page }) => {
-  await page.goto('/game/x/analysis');
+  await page.goto('/board');
   await click(page, 'e2');
   await expect(square(page, 'e2')).toHaveAttribute('data-selected', 'true');
   await expect(square(page, 'e3')).toHaveAttribute('data-legal', 'move');
@@ -95,7 +95,7 @@ test('mover tocando origen y destino marca destinos, última jugada y la anuncia
 });
 
 test('tocar la pieza seleccionada la deselecciona', async ({ page }) => {
-  await page.goto('/game/x/analysis');
+  await page.goto('/board');
   await click(page, 'g1');
   await expect(square(page, 'g1')).toHaveAttribute('data-selected', 'true');
   await click(page, 'g1');
@@ -103,7 +103,7 @@ test('tocar la pieza seleccionada la deselecciona', async ({ page }) => {
 });
 
 test('mover arrastrando no desplaza la página', async ({ page }) => {
-  await page.goto('/game/x/analysis');
+  await page.goto('/board');
   // Con las franjas, en 1280×800 la fila 1 queda debajo del borde: primero se lleva el tablero a la vista.
   await board(page).scrollIntoViewIfNeeded();
   const before = await page.evaluate(() => window.scrollY);
@@ -114,14 +114,14 @@ test('mover arrastrando no desplaza la página', async ({ page }) => {
 });
 
 test('soltar fuera de una casilla legal no mueve', async ({ page }) => {
-  await page.goto('/game/x/analysis');
+  await page.goto('/board');
   await drag(page, 'g1', 'g5');
   await expect(square(page, 'g1')).toHaveAttribute('data-piece', 'wN');
   await expect(square(page, 'g5')).not.toHaveAttribute('data-piece', /.+/);
 });
 
 test('se juega por teclado: Tab, flechas y Enter', async ({ page }) => {
-  await page.goto('/game/x/analysis');
+  await page.goto('/board');
   await page.getByRole('button', { name: 'Girar tablero' }).focus();
   await page.keyboard.press('Tab');
   await expect(square(page, 'e2')).toBeFocused();
@@ -143,7 +143,7 @@ test('se juega por teclado: Tab, flechas y Enter', async ({ page }) => {
 });
 
 test('Escape cancela la selección', async ({ page }) => {
-  await page.goto('/game/x/analysis');
+  await page.goto('/board');
   await square(page, 'e2').focus();
   await page.keyboard.press('Enter');
   await expect(square(page, 'e2')).toHaveAttribute('data-selected', 'true');
@@ -152,7 +152,7 @@ test('Escape cancela la selección', async ({ page }) => {
 });
 
 test('marca el rey en jaque y el anuncio lo dice', async ({ page }) => {
-  await page.goto('/game/x/analysis');
+  await page.goto('/board');
   await play(page, 'e2', 'e4');
   await play(page, 'f7', 'f6');
   await play(page, 'd1', 'h5');
@@ -161,7 +161,7 @@ test('marca el rey en jaque y el anuncio lo dice', async ({ page }) => {
 });
 
 test('captura marcada con anillo y jugada al paso', async ({ page }) => {
-  await page.goto(`/game/x/analysis?fen=${encodeURIComponent('4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1')}`);
+  await page.goto(`/board?fen=${encodeURIComponent('4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1')}`);
   await click(page, 'e4');
   await expect(square(page, 'd5')).toHaveAttribute('data-legal', 'capture');
   await expect(square(page, 'e5')).toHaveAttribute('data-legal', 'move');
@@ -170,7 +170,7 @@ test('captura marcada con anillo y jugada al paso', async ({ page }) => {
 });
 
 test('al coronar se elige la pieza, y Escape cancela', async ({ page }) => {
-  await page.goto(`/game/x/analysis?fen=${encodeURIComponent('4k3/1P6/8/8/8/8/8/4K3 w - - 0 1')}`);
+  await page.goto(`/board?fen=${encodeURIComponent('4k3/1P6/8/8/8/8/8/4K3 w - - 0 1')}`);
   await play(page, 'b7', 'b8');
   const picker = page.getByRole('group', { name: 'Elegí la pieza para coronar' });
   await expect(picker).toBeVisible();
@@ -189,12 +189,12 @@ test('al coronar se elige la pieza, y Escape cancela', async ({ page }) => {
 });
 
 test('un FEN inválido cae a la posición inicial', async ({ page }) => {
-  await page.goto('/game/x/analysis?fen=esto-no-es-un-fen');
+  await page.goto('/board?fen=esto-no-es-un-fen');
   await expect(square(page, 'e2')).toHaveAttribute('data-piece', 'wP');
 });
 
 test('el tablero deja de ser interactivo al terminar la partida', async ({ page }) => {
-  await page.goto('/game/x/analysis');
+  await page.goto('/board');
   await play(page, 'f2', 'f3');
   await play(page, 'e7', 'e5');
   await play(page, 'g2', 'g4');

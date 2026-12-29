@@ -11,6 +11,18 @@ export function formatClock(ms: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
+/**
+ * Lo que tardó una jugada: `3.2 s` por debajo de 10 s, `12 s` por debajo de un minuto y `m:ss` desde ahí.
+ * Se trunca, como el reloj. Las unidades son iguales en español e inglés.
+ */
+export function formatSpent(ms: number): string {
+  const safe = Math.max(0, ms);
+  if (safe < LOW_TIME_MS) return `${(Math.floor(safe / 100) / 10).toFixed(1)} s`;
+  if (safe < 60_000) return `${Math.floor(safe / 1000)} s`;
+  const seconds = Math.floor(safe / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
 export const isLowTime = (ms: number): boolean => ms < LOW_TIME_MS;
 
 /**
