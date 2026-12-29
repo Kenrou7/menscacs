@@ -1,6 +1,7 @@
 import { TimeControlError } from '../clock/errors';
 import { validateHandicap, type HandicapConfig } from '../clock/handicap';
 import { validateTimeControl, type ClockControl } from '../clock/time-control';
+import { validateUsername } from '../account/username';
 import type { PromotionPiece } from '../game/types';
 import type { LiveAction, LiveErrorCode, LiveGameView } from './types';
 
@@ -15,6 +16,10 @@ export interface CreateGameRequest {
   timeControl: ClockControl;
   color: 'white' | 'black' | 'random';
   handicap: HandicapConfig | null;
+  /** Usuario desafiado por nombre; excluye `listed`. */
+  opponent: string | null;
+  /** Se publica en la lista de partidas abiertas; excluye `opponent`. */
+  listed: boolean;
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -102,5 +107,15 @@ export function parseCreateGameRequest(body: unknown): LiveParse<CreateGameReque
   if (color !== 'white' && color !== 'black' && color !== 'random') return { ok: false, error: 'invalid_color' };
   const handicap = parseHandicap(record.handicap);
   if (!handicap.ok) return handicap;
-  return { ok: true, value: { timeControl: timeControl.value, color, handicap: handicap.value } };
+  const listed = record.listed ?? false;
+  if (typeof listed !== 'boolean') return { ok: false, error: 'invalid_body' };
+  const base: Omit<CreateGameRequest, 'opponent' | 'listed'> = { timeControl: timeControl.value, color, handicap: handicap.value };
+  if (record.opponent === undefined || record.opponent === null) {
+    return { ok: true, value: { ...base, opponent: null, listed } };
+  }
+  // Un desafío es a una persona: no puede ser además una partida abierta.
+  if (listed) return { ok: false, error: 'invalid_body' };
+  const opponent = validateUsername(record.opponent);
+  if (!opponent.ok) return { ok: false, error: 'invalid_opponent' };
+  return { ok: true, value: { ...base, opponent: opponent.value, listed: false } };
 }

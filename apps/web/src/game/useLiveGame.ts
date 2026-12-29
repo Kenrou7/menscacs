@@ -6,6 +6,7 @@ import {
   browserTimers,
   createConnection,
   gameSocketUrl,
+  parseServerMessage,
   type Connection,
   type ConnectionStatus,
 } from './connection';
@@ -59,6 +60,7 @@ export function useLiveGame(id: string): LiveGame {
       url: gameSocketUrl(id, window.location),
       connect: browserSocket,
       timers: browserTimers,
+      parse: parseServerMessage,
       onStatus: (next) => {
         setStatus(next);
         setRestored(previous === 'reconnecting' && next === 'open');
@@ -84,7 +86,7 @@ export function useLiveGame(id: string): LiveGame {
           receivedAt,
           positions: extendPositions(old?.positions ?? [], game.moves),
         }));
-        if (game.status === 'finished' || game.status === 'aborted') conn.close();
+        if (game.status === 'finished' || game.status === 'aborted' || game.status === 'declined') conn.close();
       },
     });
     connection.current = conn;

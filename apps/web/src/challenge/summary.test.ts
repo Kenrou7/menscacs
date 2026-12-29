@@ -1,6 +1,20 @@
 import type { HandicapConfig, LiveGameView } from '@menscacs/core';
 import { describe, expect, it } from 'vitest';
-import { creatorOf, summarizeInvite } from './summary';
+import { creatorOf, inviteRole, summarizeInvite } from './summary';
+
+describe('inviteRole', () => {
+  const challenge = { invitee: 'Beto' } as LiveGameView;
+
+  it('una invitación abierta es de cualquiera', () => {
+    expect(inviteRole({ invitee: null } as LiveGameView, 'ana')).toBe('open');
+  });
+
+  it('un desafío es para el nombrado, sin distinguir mayúsculas', () => {
+    expect(inviteRole(challenge, 'beto')).toBe('invitee');
+    expect(inviteRole(challenge, 'ana')).toBe('other');
+    expect(inviteRole(challenge, null)).toBe('other');
+  });
+});
 
 function waiting(options: {
   creatorColor?: 'white' | 'black';

@@ -7,7 +7,11 @@ import type { Color, DrawClaimReason, GameResult, PromotionPiece } from '../game
 /** Plazo para la primera jugada de blancas en partidas sueltas con reloj. */
 export const FIRST_MOVE_TIMEOUT_MS = 30_000;
 
-export type LiveStatus = 'waiting' | 'started' | 'finished' | 'aborted';
+/**
+ * `declined`: el desafiado rechazó antes de empezar. Solo sale de `waiting` y nunca se registra
+ * en D1 (no hubo dos jugadores).
+ */
+export type LiveStatus = 'waiting' | 'started' | 'finished' | 'aborted' | 'declined';
 
 export type LiveErrorCode =
   // Protocolo y pedidos
@@ -17,15 +21,19 @@ export type LiveErrorCode =
   | 'unsupported_time_control'
   | 'invalid_color'
   | 'invalid_handicap'
+  | 'invalid_opponent'
   // Acceso
   | 'unauthorized'
   | 'forbidden'
   | 'not_found'
   | 'upgrade_required'
+  | 'user_not_found'
   // Estado de la partida
   | 'already_exists'
   | 'own_game'
   | 'game_full'
+  | 'not_invited'
+  | 'declined'
   | 'not_a_player'
   | 'not_started'
   | 'game_over'
@@ -41,6 +49,11 @@ export interface LivePlayer {
   username: string;
   /** Elo de la categoría; se fija al empezar la partida. */
   elo: number;
+}
+
+export interface LiveInvitee {
+  userId: string;
+  username: string;
 }
 
 export interface LiveMove {
@@ -61,6 +74,8 @@ export interface LiveGameState {
   category: TimeCategory;
   handicap: HandicapConfig | null;
   players: { white: LivePlayer | null; black: LivePlayer | null };
+  /** Desafiado por nombre: solo esa persona puede aceptar. Ausente en partidas guardadas antes = null. */
+  invitee?: LiveInvitee | null;
   startingMs: { white: number; black: number } | null;
   clock: ClockState | null;
   moves: LiveMove[];
@@ -99,6 +114,8 @@ export interface LiveGameView {
     white: { username: string; elo: number } | null;
     black: { username: string; elo: number } | null;
   };
+  /** Usuario desafiado (solo el nombre); null si la partida es abierta o por link. */
+  invitee: string | null;
   startingMs: { white: number; black: number } | null;
   moves: LiveMove[];
   fen: string;

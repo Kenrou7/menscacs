@@ -165,3 +165,97 @@ describe('GET /api/games/:id/ws', () => {
     expect(res.status).toBe(403);
   });
 });
+
+describe('desafíos y partidas abiertas', () => {
+  const lobbyEntries = (app: App): { gameId: string }[] =>
+    (app.lobby.ctx.data.get('lobby') as { entries: { gameId: string }[] } | undefined)?.entries ?? [];
+
+  it('una partida abierta se publica, y al aceptarla desaparece de la lista', async () => {
+    const { app, ana, beto } = await setup();
+    const { id } = await body(await ana.post('/api/games', { timeControl: CLOCK, listed: true }));
+    expect(lobbyEntries(app).map((e) => e.gameId)).toEqual([id]);
+    expect((await beto.post(`/api/games/${id}/join`)).status).toBe(200);
+    expect(lobbyEntries(app)).toEqual([]);
+  });
+
+  it('una partida por link no pasa por el lobby', async () => {
+    const { app, ana } = await setup();
+    await ana.post('/api/games', { timeControl: CLOCK });
+    expect(lobbyEntries(app)).toEqual([]);
+  });
+
+  it('nadie acepta su propia partida abierta y sigue en la lista', async () => {
+    const { app, ana } = await setup();
+    const { id } = await body(await ana.post('/api/games', { timeControl: CLOCK, listed: true }));
+    const res = await ana.post(`/api/games/${id}/join`);
+    expect([res.status, (await body(res)).error]).toEqual([403, 'own_game']);
+    expect(lobbyEntries(app)).toHaveLength(1);
+  });
+
+  it('desafía por nombre (sin distinguir mayúsculas) y solo el desafiado puede aceptar', async () => {
+    const { app, ana, beto, cris } = await setup();
+    const created = await ana.post('/api/games', { timeControl: CLOCK, opponent: 'BETO' });
+    expect(created.status).toBe(201);
+    const { id, game } = await body(created);
+    expect(game?.invitee).toBe('beto');
+    expect(lobbyEntries(app)).toHaveLength(1);
+    const intruder = await cris.post(`/api/games/${id}/join`);
+    expect([intruder.status, (await body(intruder)).error]).toEqual([403, 'not_invited']);
+    expect((await beto.post(`/api/games/${id}/join`)).status).toBe(200);
+    expect(lobbyEntries(app)).toEqual([]);
+  });
+
+  it('desafiar a un usuario inexistente, a uno mismo o con un cuerpo inválido falla', async () => {
+    const { app, ana } = await setup();
+    const unknown = await ana.post('/api/games', { timeControl: CLOCK, opponent: 'nadie' });
+    expect([unknown.status, (await body(unknown)).error]).toEqual([404, 'user_not_found']);
+    const self = await ana.post('/api/games', { timeControl: CLOCK, opponent: 'Ana' });
+    expect([self.status, (await body(self)).error]).toEqual([403, 'own_game']);
+    const bad = await ana.post('/api/games', { timeControl: CLOCK, opponent: 'a b' });
+    expect([bad.status, (await body(bad)).error]).toEqual([400, 'invalid_opponent']);
+    const both = await ana.post('/api/games', { timeControl: CLOCK, opponent: 'beto', listed: true });
+    expect([both.status, (await body(both)).error]).toEqual([400, 'invalid_body']);
+    expect(app.games.rooms.size).toBe(0);
+  });
+
+  it('el desafiado rechaza: la partida queda rechazada y sale del lobby', async () => {
+    const { app, ana, beto, cris } = await setup();
+    const { id } = await body(await ana.post('/api/games', { timeControl: CLOCK, opponent: 'beto' }));
+    const wrong = await cris.post(`/api/games/${id}/decline`);
+    expect([wrong.status, (await body(wrong)).error]).toEqual([403, 'not_invited']);
+    expect((await ana.post(`/api/games/${id}/decline`)).status).toBe(403);
+    const res = await beto.post(`/api/games/${id}/decline`);
+    expect(res.status).toBe(200);
+    expect((await body(res)).game?.status).toBe('declined');
+    expect(lobbyEntries(app)).toEqual([]);
+    const late = await beto.post(`/api/games/${id}/join`);
+    expect([late.status, (await body(late)).error]).toEqual([409, 'declined']);
+  });
+
+  it('rechazar exige sesión y origen propio', async () => {
+    const { app, ana, beto } = await setup();
+    const { id } = await body(await ana.post('/api/games', { timeControl: CLOCK, opponent: 'beto' }));
+    expect((await app.post(`/api/games/${id}/decline`)).status).toBe(401);
+    expect((await beto.post(`/api/games/${id}/decline`, undefined, { origin: 'https://otro.example' })).status).toBe(403);
+    expect((await beto.post('/api/games/aaaaaaaaaaaa/decline')).status).toBe(404);
+  });
+});
+
+describe('GET /api/lobby/ws', () => {
+  const upgrade = { upgrade: 'websocket' };
+
+  it('sin upgrade da 426 y con origen ajeno 403', async () => {
+    const { app, ana } = await setup();
+    expect((await app.call('/api/lobby/ws')).status).toBe(426);
+    expect((await ana.get('/api/lobby/ws', { ...upgrade, origin: 'https://otro.example' })).status).toBe(403);
+  });
+
+  it('el header de usuario lo fija el Worker, también sin sesión', async () => {
+    const { app, ana, userId } = await setup();
+    await ana.get('/api/lobby/ws', { ...upgrade, [USER_HEADER]: 'falso' });
+    await app.call('/api/lobby/ws', { headers: { ...upgrade, [USER_HEADER]: 'falso' } });
+    const [withSession, anonymous] = app.lobby.wsHeaders;
+    expect(withSession?.get(USER_HEADER)).toBe(userId('ana'));
+    expect(anonymous?.get(USER_HEADER)).toBeNull();
+  });
+});

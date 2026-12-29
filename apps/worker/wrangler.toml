@@ -22,9 +22,18 @@ migrations_dir = "migrations"
 name = "GAME"
 class_name = "GameRoom"
 
+# Un único Durable Object con las partidas abiertas y los desafíos.
+[[durable_objects.bindings]]
+name = "LOBBY"
+class_name = "Lobby"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["GameRoom"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Lobby"]
 
 [env.dev]
 name = "menscacs-api-dev"
@@ -45,6 +54,14 @@ migrations_dir = "migrations"
 name = "GAME"
 class_name = "GameRoom"
 
+[[env.dev.durable_objects.bindings]]
+name = "LOBBY"
+class_name = "Lobby"
+
 [[env.dev.migrations]]
 tag = "v1"
 new_sqlite_classes = ["GameRoom"]
+
+[[env.dev.migrations]]
+tag = "v2"
+new_sqlite_classes = ["Lobby"]

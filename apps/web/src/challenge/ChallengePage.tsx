@@ -32,7 +32,7 @@ function LiveChallenge({ id }: { id: string }) {
   const user = session.status === 'ready' ? session.info.user : null;
   const view = live.snapshot?.view ?? null;
   const mine = view ? colorOf(view, user?.username ?? null) : null;
-  const started = view !== null && view.status !== 'waiting';
+  const started = view !== null && view.status !== 'waiting' && view.status !== 'declined';
 
   // Quien juega la partida (creador al llegar el rival, o invitado que aceptó) pasa a la pantalla de juego.
   useEffect(() => {
@@ -46,6 +46,14 @@ function LiveChallenge({ id }: { id: string }) {
         <h1>{t('page.challenge.title')}</h1>
         <p role="status">{t('challenge.loading')}</p>
       </>
+    );
+  }
+  if (view.status === 'declined') {
+    return (
+      <Message
+        title={t('challenge.declined.title')}
+        body={t('challenge.declined.body', { name: view.invitee ?? '' })}
+      />
     );
   }
   if (started) {

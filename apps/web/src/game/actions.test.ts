@@ -10,6 +10,7 @@ function view(overrides: Partial<LiveGameView> = {}): LiveGameView {
     category: 'blitz',
     handicap: null,
     players: { white: { username: 'Ana', elo: 1200 }, black: { username: 'Beto', elo: 1200 } },
+    invitee: null,
     startingMs: null,
     moves: [],
     fen: '',

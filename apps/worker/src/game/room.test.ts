@@ -102,6 +102,39 @@ describe('GameRoom: crear y unirse', () => {
   });
 });
 
+describe('GameRoom: desafío por nombre', () => {
+  const invitee = { userId: 'u2', username: 'beto' };
+
+  it('solo entra el desafiado y la vista muestra su nombre', async () => {
+    const t = setup();
+    const created = await t.create({ invitee });
+    expect(created.ok && created.game.invitee).toBe('beto');
+    expect(await t.join('u3', 'cris')).toEqual({ ok: false, error: 'not_invited' });
+    expect((await t.join()).ok).toBe(true);
+  });
+
+  it('al rechazar se avisa a los conectados, no se registra y no deja alarma', async () => {
+    const t = setup();
+    await t.create({ invitee });
+    const creator = await t.connect('u1');
+    expect(await t.call('/decline', { userId: 'u3' })).toEqual({ ok: false, error: 'not_invited' });
+    const declined = await t.call('/decline', { userId: 'u2' });
+    expect(declined.ok && declined.game.status).toBe('declined');
+    expect(creator.last).toMatchObject({ type: 'state', game: { status: 'declined' } });
+    expect(await t.join()).toEqual({ ok: false, error: 'declined' });
+    expect(t.rows()).toEqual([]);
+    expect(t.ctx.alarm).toBeNull();
+  });
+
+  it('rechazar una partida inexistente o ya empezada falla', async () => {
+    const t = setup();
+    expect(await t.call('/decline', { userId: 'u2' })).toEqual({ ok: false, error: 'not_found' });
+    await t.create({ invitee });
+    await t.join();
+    expect(await t.call('/decline', { userId: 'u2' })).toEqual({ ok: false, error: 'game_full' });
+  });
+});
+
 describe('GameRoom: jugar por WebSocket', () => {
   it('valida, aplica y difunde cada jugada, y reprograma la alarma', async () => {
     const t = setup();

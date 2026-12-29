@@ -12,6 +12,7 @@ function view(overrides: Partial<LiveGameView> = {}): LiveGameView {
     category: 'blitz',
     handicap: null,
     players: { white: null, black: null },
+    invitee: null,
     startingMs: null,
     moves: [],
     fen: '',
@@ -77,6 +78,7 @@ describe('resultKey', () => {
 describe('statusKey', () => {
   it('espera, turno propio y turno del otro', () => {
     expect(statusKey(view({ status: 'waiting' }), null)).toBe('game.status.waiting');
+    expect(statusKey(view({ status: 'declined' }), null)).toBe('game.status.declined');
     expect(statusKey(view(), 'white')).toBe('game.status.yourTurn');
     expect(statusKey(view(), 'black')).toBe('game.status.whiteTurn');
     expect(statusKey(view({ turn: 'black' }), null)).toBe('game.status.blackTurn');

@@ -12,6 +12,7 @@ import {
   type LiveActionResult,
   type LiveErrorCode,
   type LiveGameState,
+  type LiveInvitee,
 } from './types';
 
 export function createLiveGame(params: {
@@ -20,6 +21,7 @@ export function createLiveGame(params: {
   handicap: HandicapConfig | null;
   creator: { userId: string; username: string; elo?: number };
   creatorColor: Color;
+  invitee?: LiveInvitee | null;
   now: number;
 }): LiveGameState {
   if (params.timeControl.kind !== 'clock') {
@@ -39,6 +41,7 @@ export function createLiveGame(params: {
       white: params.creatorColor === 'white' ? creator : null,
       black: params.creatorColor === 'black' ? creator : null,
     },
+    invitee: params.invitee ?? null,
     startingMs: null,
     clock: null,
     moves: [],
@@ -62,7 +65,9 @@ export function joinLiveGame(
 ): LiveActionResult {
   const creator = state.players.white ?? state.players.black;
   if (creator?.userId === joiner.userId) return { ok: false, error: 'own_game', state };
+  if (state.status === 'declined') return { ok: false, error: 'declined', state };
   if (state.status !== 'waiting' || !creator) return { ok: false, error: 'game_full', state };
+  if (state.invitee && state.invitee.userId !== joiner.userId) return { ok: false, error: 'not_invited', state };
   const eloOf = (userId: string): number => elos[userId] ?? DEFAULT_ELO;
   const white = state.players.white ?? { ...joiner, elo: 0 };
   const black = state.players.black ?? { ...joiner, elo: 0 };
@@ -92,6 +97,14 @@ export function joinLiveGame(
       startedAt: now,
     },
   };
+}
+
+/** El desafiado rechaza: solo él y solo mientras la partida espera. */
+export function declineLiveGame(state: LiveGameState, userId: string): LiveActionResult {
+  if (!state.invitee || state.invitee.userId !== userId) return { ok: false, error: 'not_invited', state };
+  if (state.status === 'declined') return { ok: true, state };
+  if (state.status !== 'waiting') return { ok: false, error: 'game_full', state };
+  return { ok: true, state: { ...state, status: 'declined' } };
 }
 
 function finish(state: LiveGameState, result: GameResult, now: number): LiveGameState {

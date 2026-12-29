@@ -15,6 +15,7 @@ export function viewOf(state: LiveGameState, now: number): LiveGameView {
     category: state.category,
     handicap: state.handicap,
     players: { white: publicPlayer(state.players.white), black: publicPlayer(state.players.black) },
+    invitee: state.invitee?.username ?? null,
     startingMs: state.startingMs,
     moves: state.moves,
     fen: game.fen,

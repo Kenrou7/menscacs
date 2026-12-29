@@ -32,6 +32,7 @@ export function resultKey(view: LiveGameView): MessageKey | null {
 /** Línea de estado mientras se juega: espera, de quién es el turno o si te toca. */
 export function statusKey(view: LiveGameView, mine: Color | null): MessageKey {
   if (view.status === 'waiting') return 'game.status.waiting';
+  if (view.status === 'declined') return 'game.status.declined';
   const ended = resultKey(view);
   if (ended) return ended;
   if (mine === view.turn) return 'game.status.yourTurn';
