@@ -47,7 +47,8 @@ test('el creador comparte el link y el invitado ve ritmo, color y tiempos antes 
   await guest.page.goto(`/challenge/${id}`);
   await expect(guest.page.getByText('3+2 · Blitz')).toBeVisible();
   await expect(guest.page.getByText('Negras')).toBeVisible();
-  await expect(guest.page.getByText(host.name)).toBeVisible();
+  // El nombre del creador figura en su fila y en la de su tiempo.
+  await expect(guest.page.getByText(host.name).first()).toBeVisible();
   // Los dos con Elo 1200: el handicap no cambia el tiempo.
   await expect(guest.page.getByTestId('time-you')).toHaveText('3:00');
   await expect(guest.page.getByTestId('time-creator')).toHaveText('3:00');
