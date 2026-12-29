@@ -13,6 +13,7 @@ import { fail, originOf, readJson, sameOrigin } from './request';
 import {
   SESSION_COOKIE,
   SESSION_TTL_SECONDS,
+  clearSessionCookie,
   createSession,
   deleteSession,
   sessionToken,
@@ -26,7 +27,6 @@ const OAUTH_TTL_SECONDS = 600;
 const OAUTH_PATH = '/api/auth';
 
 const clearOauthCookie = (): string => serializeCookie(OAUTH_COOKIE, '', { maxAge: 0, path: OAUTH_PATH });
-const clearSessionCookie = (): string => serializeCookie(SESSION_COOKIE, '', { maxAge: 0 });
 const sessionCookie = (token: string): string =>
   serializeCookie(SESSION_COOKIE, token, { maxAge: SESSION_TTL_SECONDS });
 

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { DeleteAccountSection } from '../components/DeleteAccountSection';
 import { EloSection } from '../components/EloSection';
 import { Link } from '../components/Link';
 import { PreferencesSection } from '../components/PreferencesSection';
@@ -43,6 +44,7 @@ function AccountSection() {
       <>
         <p>{t('settings.synced.note')}</p>
         <EloSection declared={session.info.user.declaredElo} />
+        <DeleteAccountSection />
       </>
     );
   }

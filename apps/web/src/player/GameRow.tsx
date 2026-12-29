@@ -1,6 +1,8 @@
 import type { PlayerGameEntry } from '@menscacs/core';
 import { Link } from '../components/Link';
+import { PlayerLink } from '../components/PlayerLink';
 import { useI18n } from '../i18n';
+import { displayName } from '../i18n/displayName';
 import { rhythmLabel } from '../play/rhythm';
 import { formatEndedAt, outcomeKey, reasonKey } from './history';
 
@@ -8,7 +10,7 @@ import { formatEndedAt, outcomeKey, reasonKey } from './history';
 export function GameRow({ entry }: { entry: PlayerGameEntry }) {
   const { t, locale } = useI18n();
   const outcome = t(outcomeKey(entry.outcome));
-  const opponent = entry.opponent.username;
+  const opponent = displayName(entry.opponent.username, t);
   return (
     <li className="history-game" data-testid="player-game" data-outcome={entry.outcome}>
       <div className="history-game-info">
@@ -16,7 +18,7 @@ export function GameRow({ entry }: { entry: PlayerGameEntry }) {
           <strong>{outcome}</strong> · {t(reasonKey(entry))}
         </p>
         <p>
-          {t('player.game.versus')} <Link to={`/player/${encodeURIComponent(opponent)}`}>{opponent}</Link>{' '}
+          {t('player.game.versus')} <PlayerLink username={entry.opponent.username} />{' '}
           {t('player.game.opponentElo', { elo: entry.opponent.elo })} · {t(entry.color === 'white' ? 'player.game.white' : 'player.game.black')}
         </p>
         <p className="hint">

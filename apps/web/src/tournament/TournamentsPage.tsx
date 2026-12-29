@@ -2,6 +2,7 @@ import type { TournamentSummary } from '@menscacs/core';
 import { useEffect, useState } from 'react';
 import { Link } from '../components/Link';
 import { useI18n } from '../i18n';
+import { displayName } from '../i18n/displayName';
 import { rhythmLabel } from '../play/rhythm';
 import { browserFetch } from '../session/api';
 import { fetchTournaments } from './api';
@@ -38,7 +39,7 @@ function TournamentItem({ tournament }: { tournament: TournamentSummary }) {
           {t(`tournament.system.${tournament.system}`)} · {rhythmLabel(tournament.timeControl, t)} ·{' '}
           {t(`category.${tournament.category}`)}
         </p>
-        <p className="hint">{t('tournaments.item.by', { name: tournament.organizer })}</p>
+        <p className="hint">{t('tournaments.item.by', { name: displayName(tournament.organizer, t) })}</p>
       </div>
       <div className="tournament-item-state">
         <strong>{t(`tournament.status.${tournament.status}`)}</strong>

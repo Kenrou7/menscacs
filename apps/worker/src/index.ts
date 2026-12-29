@@ -56,7 +56,7 @@ export async function handleRequest(request: Request, env: Env, deps: Deps = def
     const response = await handleAuth(request, env, deps);
     if (response) return response;
   }
-  if (pathname.startsWith('/api/account/')) {
+  if (pathname === '/api/account' || pathname.startsWith('/api/account/')) {
     const response = await handleAccount(request, env, deps);
     if (response) return response;
   }

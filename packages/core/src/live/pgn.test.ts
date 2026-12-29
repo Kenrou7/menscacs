@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
+import { deletedUserName } from '../account/username';
 import { gamePgn } from './pgn';
 import type { LiveGameView, LiveMove } from './types';
 
@@ -102,6 +103,21 @@ describe('gamePgn', () => {
     const aborted = gamePgn(view({ status: 'aborted', result: null, moves: [] }), { site: SITE });
     expect(aborted).toContain('[Termination "abandoned"]');
     expect(aborted).toContain('[Result "*"]');
+  });
+
+  it('una cuenta eliminada figura como "?"', () => {
+    const pgn = gamePgn(
+      view({
+        players: {
+          white: { username: deletedUserName(), elo: 1200 },
+          black: { username: 'ana', elo: 1300 },
+        },
+      }),
+      { site: SITE },
+    );
+    expect(pgn).toContain('[White "?"]');
+    expect(pgn).toContain('[Black "ana"]');
+    expect(pgn).not.toContain('~');
   });
 
   it('escapa barras y comillas en los valores', () => {

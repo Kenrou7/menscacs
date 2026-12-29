@@ -1,4 +1,5 @@
 import {
+  deletedUserName,
   outcomeFor,
   parsePlayerGamesQuery,
   PLAYER_GAMES_PAGE_SIZE,
@@ -48,8 +49,9 @@ interface GameRow {
   reason: string | null;
   move_count: number;
   ended_at: number;
-  white_name: string;
-  black_name: string;
+  /** NULL si la cuenta se eliminó. */
+  white_name: string | null;
+  black_name: string | null;
 }
 
 function fail(error: PlayerErrorCode): Response {
@@ -63,8 +65,8 @@ function toEntry(row: GameRow, userId: string): PlayerGameEntry {
     id: row.id,
     color,
     opponent: mine
-      ? { username: row.black_name, elo: row.black_elo }
-      : { username: row.white_name, elo: row.white_elo },
+      ? { username: row.black_name ?? deletedUserName(), elo: row.black_elo }
+      : { username: row.white_name ?? deletedUserName(), elo: row.white_elo },
     elo: mine ? row.white_elo : row.black_elo,
     category: row.category,
     timeControl: JSON.parse(row.time_control) as TimeControl,

@@ -16,3 +16,18 @@ export function validateUsername(raw: unknown): UsernameResult {
 export function normalizeUsername(username: string): string {
   return username.toLowerCase();
 }
+
+/**
+ * Cuenta eliminada: la API reemplaza el nombre por una marca que ningún nombre válido puede tener
+ * (empieza con `~`). Cada jugador eliminado de una misma vista lleva un número propio, así las
+ * listas que usan el nombre como clave no chocan. La web la muestra como "Usuario eliminado".
+ */
+export const DELETED_USER_PREFIX = '~';
+
+export function deletedUserName(index = 0): string {
+  return `${DELETED_USER_PREFIX}${index}`;
+}
+
+export function isDeletedUserName(name: string): boolean {
+  return name.startsWith(DELETED_USER_PREFIX);
+}

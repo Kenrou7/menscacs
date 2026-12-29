@@ -71,3 +71,32 @@ test('con cuenta: carga y borra el Elo, y las preferencias siguen al usuario a o
   await expect(otherPage.locator('html')).toHaveAttribute('data-theme', 'dark');
   await other.close();
 });
+
+test('borrar la cuenta pide confirmación, cierra la sesión y deja libre el nombre', async ({ page }) => {
+  const name = unique('borrar');
+  const login = await page.request.post('/api/auth/test-login', { data: { name } });
+  expect(login.ok()).toBe(true);
+
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Borrar mi cuenta' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('No se puede deshacer');
+
+  // Cancelar no borra nada.
+  await dialog.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(dialog).toBeHidden();
+  expect((await (await page.request.get('/api/auth/me')).json()).user.username).toBe(name);
+
+  await page.getByRole('button', { name: 'Borrar mi cuenta' }).click();
+  await dialog.getByRole('button', { name: 'Sí, borrar mi cuenta' }).click();
+  await expect(page).toHaveURL('/');
+  expect((await (await page.request.get('/api/auth/me')).json()).user).toBeNull();
+  expect((await page.request.get(`/api/players/${name}`)).status()).toBe(404);
+});
+
+test('la página de privacidad explica qué se guarda y cómo borrar la cuenta', async ({ page }) => {
+  await page.goto('/privacy');
+  await expect(page.getByRole('heading', { level: 1, name: 'Privacidad' })).toBeVisible();
+  await expect(page.getByText('No usamos cookies de terceros, publicidad ni rastreo.')).toBeVisible();
+  await expect(page.getByText('No se puede deshacer.')).toBeVisible();
+});

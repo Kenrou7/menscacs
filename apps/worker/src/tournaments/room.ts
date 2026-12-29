@@ -1,6 +1,7 @@
 import {
   advance,
   correctResult,
+  deletedUserName,
   liveViewOf,
   recordResult,
   startRun,
@@ -13,6 +14,7 @@ import {
   type TournamentServerMessage,
 } from '@menscacs/core';
 import { randomToken } from '../crypto';
+import { deletedAmong, organizerDeleted } from '../deleted';
 import { defaultDeps, type Deps, type Env } from '../env';
 import { callRoom } from '../game/gateway';
 import { USER_HEADER, type RoomContext, type RoomSocket, type TournamentGameBody } from '../game/room';
@@ -166,12 +168,35 @@ export class TournamentRoom {
   private async view(userId: string | null): Promise<Response> {
     const record = await this.load();
     if (!record) return fail('not_found');
-    return json({ ok: true, live: this.liveView(record, this.deps.now(), userId) });
+    return json({ ok: true, live: await this.liveView(record, this.deps.now(), userId, true) });
   }
 
-  private liveView(record: RoomRecord, now: number, userId: string | null): TournamentLiveView {
-    const names = Object.fromEntries(record.players.map((p) => [p.userId, p.username]));
-    return liveViewOf({ state: record.run, names, viewer: userId, now });
+  /** Cuentas eliminadas de este torneo: se consultan al cargar o conectar y se recuerdan para los difundidos. */
+  private deleted: Set<string> | null = null;
+  private organizerGone = false;
+
+  /** Los nombres guardados al empezar, con la marca de "usuario eliminado" para quien borró su cuenta. */
+  private async namesOf(record: RoomRecord, refresh: boolean): Promise<Record<string, string>> {
+    if (refresh || this.deleted === null) {
+      try {
+        this.deleted = await deletedAmong(this.env.DB, record.players.map((p) => p.userId));
+        this.organizerGone = await organizerDeleted(this.env.DB, record.id);
+      } catch (error) {
+        // Mostrar el nombre guardado es mejor que no mostrar el torneo.
+        console.error('tournament: no se pudo consultar las cuentas eliminadas', record.id, error);
+      }
+    }
+    return Object.fromEntries(
+      record.players.map((p, i) => [p.userId, this.deleted?.has(p.userId) ? deletedUserName(i + 1) : p.username]),
+    );
+  }
+
+  private async liveView(record: RoomRecord, now: number, userId: string | null, refresh: boolean): Promise<TournamentLiveView> {
+    const names = await this.namesOf(record, refresh);
+    const live = liveViewOf({ state: record.run, names, viewer: userId, now });
+    if (!this.organizerGone) return live;
+    // Las correcciones llevan el nombre del organizador de cuando las hizo.
+    return { ...live, corrections: live.corrections.map((c) => ({ ...c, by: deletedUserName() })) };
   }
 
   private async upgrade(request: Request): Promise<Response> {
@@ -190,7 +215,7 @@ export class TournamentRoom {
     ws.serializeAttachment({ userId });
     const record = await this.load();
     if (!record) return this.send(ws, { type: 'error', code: 'not_started' });
-    this.send(ws, { type: 'state', live: this.liveView(record, this.deps.now(), userId) });
+    this.send(ws, { type: 'state', live: await this.liveView(record, this.deps.now(), userId, true) });
   }
 
   /** El cliente no manda nada: se ignora. */
@@ -225,7 +250,7 @@ export class TournamentRoom {
       record = { ...record, pending, closed };
       await this.ctx.storage.put(STATE_KEY, record);
     }
-    this.broadcast(record, now);
+    await this.broadcast(record, now);
     await this.schedule(record, now);
   }
 
@@ -288,9 +313,11 @@ export class TournamentRoom {
   }
 
   /** Cada socket recibe su propia vista: `viewer.currentGameId` cambia de uno a otro. */
-  private broadcast(record: RoomRecord, now: number): void {
-    const common = this.liveView(record, now, null);
-    for (const ws of this.ctx.getWebSockets()) {
+  private async broadcast(record: RoomRecord, now: number): Promise<void> {
+    const sockets = this.ctx.getWebSockets();
+    if (sockets.length === 0) return;
+    const common = await this.liveView(record, now, null, false);
+    for (const ws of sockets) {
       const userId = (ws.deserializeAttachment() as { userId?: string | null } | null)?.userId ?? null;
       this.send(ws, { type: 'state', live: { ...common, viewer: viewerOf(record.run, userId) } });
     }

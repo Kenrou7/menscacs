@@ -1,5 +1,5 @@
 import type { TournamentLiveStanding, TournamentSystem } from '@menscacs/core';
-import { Link } from '../components/Link';
+import { PlayerLink } from '../components/PlayerLink';
 import { useI18n } from '../i18n';
 import { formatPoints } from './liveDisplay';
 
@@ -31,7 +31,7 @@ export function StandingsSection({ standings, system }: { standings: TournamentL
               <tr key={row.username} data-testid="standing-row">
                 <td>{row.rank}</td>
                 <th scope="row">
-                  <Link to={`/player/${encodeURIComponent(row.username)}`}>{row.username}</Link>
+                  <PlayerLink username={row.username} />
                   {row.annulled ? (
                     <span className="hint"> · {t('tournament.live.standings.annulled')}</span>
                   ) : (

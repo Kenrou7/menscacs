@@ -1,5 +1,10 @@
+import { isDeletedUserName } from '../account/username';
 import type { TimeControl } from '../clock/time-control';
 import type { LiveGameView } from './types';
+
+/** Una cuenta eliminada no deja nombre en el PGN. */
+const pgnName = (username: string | undefined): string =>
+  username === undefined || isDeletedUserName(username) ? '?' : username;
 
 /** Largo máximo de las líneas de jugadas; el estándar PGN pide 80 como tope. */
 const MAX_LINE = 80;
@@ -65,8 +70,8 @@ export function gamePgn(view: LiveGameView, options: { site: string }): string {
     ['Site', options.site],
     ['Date', pgnDate(view.endedAt)],
     ['Round', '-'],
-    ['White', view.players.white?.username ?? '?'],
-    ['Black', view.players.black?.username ?? '?'],
+    ['White', pgnName(view.players.white?.username)],
+    ['Black', pgnName(view.players.black?.username)],
     ['Result', result],
   ];
   if (view.players.white) headers.push(['WhiteElo', String(view.players.white.elo)]);

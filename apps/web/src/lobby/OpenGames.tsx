@@ -1,6 +1,7 @@
 import type { PublicLobbyEntry } from '@menscacs/core';
 import { Link } from '../components/Link';
 import { useI18n } from '../i18n';
+import { displayName } from '../i18n/displayName';
 import { rhythmLabel } from '../play/rhythm';
 import { canAccept, guestColorOf, newestFirst } from './entries';
 import { useLobby } from './LobbyProvider';
@@ -8,11 +9,12 @@ import './lobby.css';
 
 function OpenGame({ entry }: { entry: PublicLobbyEntry }) {
   const { t } = useI18n();
+  const creator = displayName(entry.creator.username, t);
   return (
     <li className="open-game" data-testid="open-game">
       <div className="open-game-info">
         <span className="open-game-player">
-          {t('lobby.entry.player', { name: entry.creator.username, elo: entry.creator.elo })}
+          {t('lobby.entry.player', { name: creator, elo: entry.creator.elo })}
         </span>
         <span>{t('lobby.entry.rhythm', { label: rhythmLabel(entry.timeControl, t), category: t(`category.${entry.category}`) })}</span>
         <span>{t('lobby.entry.yourColor', { color: t(`play.color.${guestColorOf(entry)}`) })}</span>
@@ -22,7 +24,7 @@ function OpenGame({ entry }: { entry: PublicLobbyEntry }) {
         <Link
           to={`/challenge/${encodeURIComponent(entry.gameId)}`}
           className="button"
-          aria-label={t('lobby.entry.playAgainst', { name: entry.creator.username })}
+          aria-label={t('lobby.entry.playAgainst', { name: creator })}
         >
           {t('lobby.entry.play')}
         </Link>

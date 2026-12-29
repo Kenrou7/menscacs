@@ -2,6 +2,7 @@ import {
   DEFAULT_ELO,
   TOURNAMENT_LIST_LIMIT,
   categoryOf,
+  deletedUserName,
   type CreateTournamentRequest,
   type TournamentStatus,
 } from '@menscacs/core';
@@ -27,7 +28,7 @@ export interface SummaryRow extends TournamentRow {
   player_count: number;
 }
 
-/** Un inscripto. `elo` ya es el que corresponde: el congelado si empezó, si no el declarado actual. */
+/** Un inscripto (`username` es la marca de cuenta eliminada si la borró). `elo` ya es el que corresponde: el congelado si empezó, si no el declarado actual. */
 export interface PlayerRow {
   user_id: string;
   username: string;
@@ -37,7 +38,7 @@ export interface PlayerRow {
 }
 
 const TOURNAMENT_SELECT = `
-  SELECT t.id, t.organizer_id, u.username AS organizer_name, t.name, t.system, t.rounds, t.time_control,
+  SELECT t.id, t.organizer_id, COALESCE(u.username, '${deletedUserName()}') AS organizer_name, t.name, t.system, t.rounds, t.time_control,
          t.category, t.break_minutes, t.handicap, t.status, t.created_at, t.started_at`;
 const TOURNAMENT_FROM = 'FROM tournaments t JOIN users u ON u.id = t.organizer_id';
 
@@ -100,8 +101,9 @@ export async function loadPlayers(db: D1Database, tournament: TournamentRow): Pr
        ORDER BY p.joined_at, p.user_id`,
     )
     .bind(tournament.id, tournament.category, DEFAULT_ELO)
-    .all<PlayerRow>();
-  return results;
+    .all<Omit<PlayerRow, 'username'> & { username: string | null }>();
+  // Una cuenta eliminada no tiene nombre: cada una lleva una marca numerada para no chocar con otra.
+  return results.map((row, i) => ({ ...row, username: row.username ?? deletedUserName(i + 1) }));
 }
 
 /** Inscribe si la inscripción sigue abierta; devuelve si hubo cambio (si ya estaba o se cerró, no). */

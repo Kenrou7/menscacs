@@ -48,6 +48,12 @@ export function createSessionStore(fetchFn: api.FetchFn) {
       await refresh();
       return result;
     },
+    /** Borra la cuenta; si sale bien, la sesión pasa a ser la de alguien sin ingresar. */
+    async deleteAccount(): Promise<api.ApiResult<{ ok: true }>> {
+      const result = await api.deleteAccount(fetchFn);
+      if (result.ok) await refresh();
+      return result;
+    },
   };
 }
 
