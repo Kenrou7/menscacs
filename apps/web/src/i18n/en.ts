@@ -97,6 +97,8 @@ export const en: Record<keyof typeof es, string> = {
   'board.square.empty': '{square}, empty',
   'board.square.piece': '{square}, {piece}',
   'board.square.legal': 'possible move',
+  'player.white': 'White',
+  'player.black': 'Black',
   'board.flip': 'Flip board',
   'board.promotion.title': 'Choose the promotion piece',
   'board.promotion.cancel': 'Cancel',

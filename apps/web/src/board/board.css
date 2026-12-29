@@ -1,4 +1,4 @@
-/* Colores en los bloques de tema de styles.css (--sq-*, --piece-*, --board-*). */
+/* Colores en los bloques de tema de styles.css (--sq-*, --board-*). */
 
 .visually-hidden {
   position: absolute;
@@ -16,6 +16,44 @@
   position: relative;
   width: min(100%, 35rem);
   margin: 0 auto;
+}
+
+.player-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: min(100%, 35rem);
+  margin: 0.5rem auto;
+  color: var(--fg);
+}
+
+.player-strip-image {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.25rem;
+  object-fit: cover;
+  fill: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.player-strip-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.player-strip-elo {
+  flex: none;
+  color: var(--muted);
+}
+
+.player-strip-aside {
+  flex: none;
+  margin-left: auto;
 }
 
 .board {
@@ -88,7 +126,7 @@
 
 .board-piece {
   position: absolute;
-  inset: 4%;
+  inset: 1%;
   display: block;
   pointer-events: none;
 }
@@ -106,17 +144,8 @@
   display: block;
   width: 100%;
   height: 100%;
-  stroke: currentColor;
-}
-
-.piece[data-color='white'] {
-  color: var(--piece-white-line);
-  fill: var(--piece-white);
-}
-
-.piece[data-color='black'] {
-  color: var(--piece-black-line);
-  fill: var(--piece-black);
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 /* Destinos legales: punto en casilla vacía, anillo en captura. */
