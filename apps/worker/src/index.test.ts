@@ -6,6 +6,7 @@ function fakeEnv(fail = false): Env {
     APP_ENV: 'dev',
     GAME: {} as unknown as DurableObjectNamespace,
     LOBBY: {} as unknown as DurableObjectNamespace,
+    TOURNAMENT: {} as unknown as DurableObjectNamespace,
     DB: {
       prepare: () => ({
         first: () => (fail ? Promise.reject(new Error('boom')) : Promise.resolve({ ok: 1 })),

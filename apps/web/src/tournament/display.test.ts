@@ -18,6 +18,7 @@ function tournament(patch: Partial<TournamentView> = {}, viewer: Partial<Tournam
     createdAt: 1,
     startedAt: null,
     viewer: { isOrganizer: false, joined: false, ...viewer },
+    live: null,
     ...patch,
   };
 }
@@ -91,8 +92,8 @@ describe('availableActions', () => {
     expect(availableActions(tournament({}, { isOrganizer: true }), 'guest').canStart).toBe(false);
   });
 
-  it('empezado el torneo ya no queda ninguna acción', () => {
-    const started = availableActions(tournament({ status: 'started', players: two }, { isOrganizer: true, joined: true }), 'member');
+  it.each(['started', 'finished'] as const)('con el torneo %s ya no queda ninguna acción', (status) => {
+    const started = availableActions(tournament({ status, players: two }, { isOrganizer: true, joined: true }), 'member');
     expect(started).toEqual({
       needsAccount: false,
       canJoin: false,

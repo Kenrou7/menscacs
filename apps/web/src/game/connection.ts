@@ -162,5 +162,8 @@ function socketUrl(path: string, location: { protocol: string; host: string }): 
 export const gameSocketUrl = (id: string, location: { protocol: string; host: string }): string =>
   socketUrl(`/api/games/${encodeURIComponent(id)}/ws`, location);
 
+export const tournamentSocketUrl = (id: string, location: { protocol: string; host: string }): string =>
+  socketUrl(`/api/tournaments/${encodeURIComponent(id)}/ws`, location);
+
 export const lobbySocketUrl = (location: { protocol: string; host: string }): string =>
   socketUrl('/api/lobby/ws', location);

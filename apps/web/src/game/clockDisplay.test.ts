@@ -24,6 +24,7 @@ function view(overrides: Partial<LiveGameView> = {}): LiveGameView {
     claimableDraw: null,
     result: null,
     endedAt: null,
+    tournament: null,
     ...overrides,
   };
 }

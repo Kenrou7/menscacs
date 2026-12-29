@@ -34,9 +34,26 @@ export {
   TOURNAMENT_NAME_LIMITS,
 } from './config';
 export type { CreateTournamentRequest, RemovePlayerRequest, RoundsRequest, TournamentParse } from './config';
+export { advance, recordResult, startRun, withdraw } from './run';
+export type {
+  NewId,
+  RunConfig,
+  RunGame,
+  RunPhase,
+  RunRound,
+  RunStep,
+  TournamentRunState,
+  WithdrawStep,
+} from './run';
+export { liveViewOf, parseTournamentServerMessage, standingsOf, viewerOf } from './live-view';
 export type {
   TournamentApiErrorCode,
+  TournamentLiveGame,
+  TournamentLiveRound,
+  TournamentLiveStanding,
+  TournamentLiveView,
   TournamentPlayerView,
+  TournamentServerMessage,
   TournamentStatus,
   TournamentSummary,
   TournamentView,

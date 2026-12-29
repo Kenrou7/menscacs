@@ -3,6 +3,8 @@ import type { Deps, Env } from '../env';
 import { readJson } from '../request';
 import { findUserByUsername } from '../users';
 import { fail } from './fail';
+import { callTournament } from './gateway';
+import { liveOf } from './live';
 import { respondView } from './respond';
 import {
   addPlayer,
@@ -27,11 +29,14 @@ export interface ActionContext {
 
 type Handler = (context: ActionContext) => Promise<Response>;
 
+/** Ya empezó (o terminó): la inscripción y la configuración quedaron fijas. */
+const begun = (status: TournamentStatus): boolean => status === 'started' || status === 'finished';
+
 const answer = ({ env, row, actor }: ActionContext): Promise<Response> => respondView(env, row.id, actor.id);
 
 async function join(context: ActionContext): Promise<Response> {
   const { env, deps, row, actor } = context;
-  if (row.status === 'started') return fail('already_started');
+  if (begun(row.status)) return fail('already_started');
   if (row.status === 'closed') return fail('registration_closed');
   if (!(await addPlayer(env.DB, row.id, actor.id, deps.now()))) {
     // O ya estaba inscripto o la inscripción se cerró justo ahora.
@@ -43,7 +48,7 @@ async function join(context: ActionContext): Promise<Response> {
 
 async function leave(context: ActionContext): Promise<Response> {
   const { env, row, actor } = context;
-  if (row.status === 'started') return fail('already_started');
+  if (begun(row.status)) return fail('already_started');
   return (await removePlayer(env.DB, row.id, actor.id)) ? answer(context) : fail('not_joined');
 }
 
@@ -51,7 +56,7 @@ async function leave(context: ActionContext): Promise<Response> {
 function reopening(from: TournamentStatus, to: TournamentStatus): Handler {
   return async (context) => {
     const { env, row } = context;
-    if (row.status === 'started') return fail('already_started');
+    if (begun(row.status)) return fail('already_started');
     // El cambio es condicional: si el torneo empezó justo ahora no pisa nada y la respuesta ya lo muestra.
     if (row.status === from) await changeStatus(env.DB, row.id, from, to);
     return answer(context);
@@ -60,7 +65,7 @@ function reopening(from: TournamentStatus, to: TournamentStatus): Handler {
 
 async function remove(context: ActionContext): Promise<Response> {
   const { env, request, row } = context;
-  if (row.status === 'started') return fail('already_started');
+  if (begun(row.status)) return fail('already_started');
   const body = await readJson(request);
   const parsed = parseRemovePlayerRequest(body.ok ? body.value : null);
   if (!parsed.ok) return fail(parsed.error);
@@ -71,7 +76,7 @@ async function remove(context: ActionContext): Promise<Response> {
 
 async function setRounds(context: ActionContext): Promise<Response> {
   const { env, request, row } = context;
-  if (row.status === 'started') return fail('already_started');
+  if (begun(row.status)) return fail('already_started');
   const body = await readJson(request);
   const parsed = parseRoundsRequest(row.system, body.ok ? body.value : null);
   if (!parsed.ok) return fail(parsed.error);
@@ -86,20 +91,34 @@ async function start(context: ActionContext): Promise<Response> {
   const { env, deps } = context;
   let row: TournamentRow | null = context.row;
   for (let attempt = 0; attempt < START_ATTEMPTS && row; attempt += 1) {
-    if (row.status === 'started') return fail('already_started');
+    if (begun(row.status)) return fail('already_started');
     const players = await loadPlayers(env.DB, row);
     if (players.length < 2) return fail('not_enough_players');
     if (row.system === 'swiss' && row.rounds > maxSwissRounds(players.length)) return fail('too_many_rounds');
     // El orden y el Elo se congelan acá: después, cambiar el Elo declarado no reordena.
     const order = orderPlayers(players, false).map((player) => ({ userId: player.user_id, elo: player.elo }));
+    // La respuesta pide la vista en vivo y eso arranca la sala del torneo (ver `liveOf`).
     if (await startTournament(env.DB, row.id, order, deps.now())) return answer(context);
     row = await findTournament(env.DB, row.id);
   }
-  return fail(row?.status === 'started' ? 'already_started' : 'conflict');
+  return fail(row && begun(row.status) ? 'already_started' : 'conflict');
+}
+
+/**
+ * El jugador se retira: la sala del torneo deja de emparejarlo y abandona su partida en juego.
+ * Antes se asegura que la sala exista (si no se pudo arrancar al empezar, se arranca acá).
+ */
+async function leaveRunning(context: ActionContext): Promise<Response> {
+  const { env, row, actor } = context;
+  if (row.status === 'finished') return fail('already_finished');
+  if (row.status !== 'started') return fail('not_started');
+  await liveOf(env, row, actor.id);
+  const reply = await callTournament(env, row.id, '/withdraw', { method: 'POST', body: { userId: actor.id } });
+  return reply.ok ? answer(context) : fail(reply.error);
 }
 
 /** Acciones de cualquier usuario con nombre. */
-const PLAYER_ACTIONS = { join, leave } satisfies Record<string, Handler>;
+const PLAYER_ACTIONS = { join, leave, withdraw: leaveRunning } satisfies Record<string, Handler>;
 
 /** Acciones que solo puede hacer el organizador. */
 const ORGANIZER_ACTIONS = {

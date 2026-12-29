@@ -19,6 +19,8 @@ export type RematchResult = { ok: true; offer: RematchOffer } | { ok: false; err
 
 /** Solo los jugadores y solo con la partida terminada o anulada; mismas condiciones, colores invertidos. */
 export function rematchOffer(state: LiveGameState, userId: string): RematchResult {
+  // Las partidas de torneo las arma el torneo: no hay revancha.
+  if (state.tournament) return { ok: false, error: 'forbidden' };
   const mine = colorOf(state, userId);
   if (mine === null) return { ok: false, error: 'not_a_player' };
   if (state.status !== 'finished' && state.status !== 'aborted') return { ok: false, error: 'game_not_over' };

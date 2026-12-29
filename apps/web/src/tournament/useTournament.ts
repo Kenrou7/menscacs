@@ -9,24 +9,41 @@ export type TournamentLoad =
   | { state: 'loading' }
   | { state: 'notFound' }
   | { state: 'error' }
-  | { state: 'ready'; tournament: TournamentView };
+  /** `receivedAt` es la hora local en que llegó: con ella se estima la hora del servidor. */
+  | { state: 'ready'; tournament: TournamentView; receivedAt: number };
 
-/** Carga el torneo una vez (sin polling) y deja reemplazarlo con lo que devuelve cada acción. */
-export function useTournament(id: string): { load: TournamentLoad; replace: (tournament: TournamentView) => void } {
+export interface TournamentHandle {
+  load: TournamentLoad;
+  replace: (tournament: TournamentView) => void;
+  /** Vuelve a pedir el torneo (cuando el WebSocket avisa que empezó). */
+  reload: () => void;
+}
+
+/** Carga el torneo (sin polling) y deja reemplazarlo con lo que devuelve cada acción. */
+export function useTournament(id: string): TournamentHandle {
   const [load, setLoad] = useState<TournamentLoad>({ state: 'loading' });
+  const fetchInto = useCallback(
+    (isCancelled: () => boolean) =>
+      fetchTournament(browserFetch, id).then((result) => {
+        if (isCancelled()) return;
+        if (result.ok) setLoad({ state: 'ready', tournament: result.value.tournament, receivedAt: Date.now() });
+        else setLoad({ state: result.error === 'not_found' ? 'notFound' : 'error' });
+      }),
+    [id],
+  );
   useEffect(() => {
     let cancelled = false;
-    void fetchTournament(browserFetch, id).then((result) => {
-      if (cancelled) return;
-      if (result.ok) setLoad({ state: 'ready', tournament: result.value.tournament });
-      else setLoad({ state: result.error === 'not_found' ? 'notFound' : 'error' });
-    });
+    void fetchInto(() => cancelled);
     return () => {
       cancelled = true;
     };
-  }, [id]);
-  const replace = useCallback((tournament: TournamentView) => setLoad({ state: 'ready', tournament }), []);
-  return { load, replace };
+  }, [fetchInto]);
+  const replace = useCallback(
+    (tournament: TournamentView) => setLoad({ state: 'ready', tournament, receivedAt: Date.now() }),
+    [],
+  );
+  const reload = useCallback(() => void fetchInto(() => false), [fetchInto]);
+  return { load, replace, reload };
 }
 
 export interface ActionRunner {

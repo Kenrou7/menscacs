@@ -19,6 +19,7 @@ export function JoinPanel({ tournament, actions, viewer, runner }: JoinPanelProp
   return (
     <section className="card" aria-label={t('tournament.players.title')} data-testid="join-panel">
       {tournament.status === 'started' && <p role="status">{t('tournament.started')}</p>}
+      {tournament.status === 'finished' && <p role="status">{t('tournament.finished')}</p>}
       {tournament.viewer.joined && <p>{t('tournament.joined')}</p>}
       {actions.registrationClosed && <p>{t('tournament.registrationClosed')}</p>}
       {actions.needsAccount && (

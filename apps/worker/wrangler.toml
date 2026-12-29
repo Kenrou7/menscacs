@@ -31,9 +31,18 @@ class_name = "Lobby"
 tag = "v1"
 new_sqlite_classes = ["GameRoom"]
 
+# Un Durable Object por torneo: rondas, partidas y descansos.
+[[durable_objects.bindings]]
+name = "TOURNAMENT"
+class_name = "TournamentRoom"
+
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["Lobby"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["TournamentRoom"]
 
 [env.dev]
 name = "menscacs-api-dev"
@@ -62,6 +71,14 @@ class_name = "Lobby"
 tag = "v1"
 new_sqlite_classes = ["GameRoom"]
 
+[[env.dev.durable_objects.bindings]]
+name = "TOURNAMENT"
+class_name = "TournamentRoom"
+
 [[env.dev.migrations]]
 tag = "v2"
 new_sqlite_classes = ["Lobby"]
+
+[[env.dev.migrations]]
+tag = "v3"
+new_sqlite_classes = ["TournamentRoom"]

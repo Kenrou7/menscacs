@@ -3,6 +3,7 @@ import {
   type ClockControl,
   type HandicapConfig,
   type TimeCategory,
+  type TournamentLiveView,
   type TournamentPlayerView,
   type TournamentSummary,
   type TournamentView,
@@ -37,7 +38,12 @@ export function toSummary(row: SummaryRow): TournamentSummary {
 }
 
 /** La vista pública; `viewerId` es el usuario de la sesión (si hay) y solo sirve para `viewer`. */
-export function toView(row: TournamentRow, players: readonly PlayerRow[], viewerId: string | null): TournamentView {
+export function toView(
+  row: TournamentRow,
+  players: readonly PlayerRow[],
+  viewerId: string | null,
+  live: TournamentLiveView | null,
+): TournamentView {
   return {
     id: row.id,
     name: row.name,
@@ -49,12 +55,13 @@ export function toView(row: TournamentRow, players: readonly PlayerRow[], viewer
     handicap: row.handicap === null ? null : (JSON.parse(row.handicap) as HandicapConfig),
     status: row.status,
     organizer: { username: row.organizer_name },
-    players: orderPlayers(players, row.status === 'started').map(toPlayerView),
+    players: orderPlayers(players, row.status === 'started' || row.status === 'finished').map(toPlayerView),
     createdAt: row.created_at,
     startedAt: row.started_at,
     viewer: {
       isOrganizer: viewerId !== null && viewerId === row.organizer_id,
       joined: viewerId !== null && players.some((player) => player.user_id === viewerId),
     },
+    live,
   };
 }

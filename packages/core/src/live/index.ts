@@ -1,3 +1,5 @@
+export { createTournamentGame } from './tournament-game';
+export type { TournamentGameParams } from './tournament-game';
 export { applyAction, createLiveGame, declineLiveGame, joinLiveGame, nextDeadline, settle } from './live-game';
 export {
   addEntry,
@@ -44,5 +46,6 @@ export type {
   LiveMove,
   LivePlayer,
   LiveStatus,
+  LiveTournamentRef,
 } from './types';
 export { viewOf } from './view';

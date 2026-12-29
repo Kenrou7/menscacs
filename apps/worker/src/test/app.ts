@@ -3,6 +3,7 @@ import { handleRequest } from '../index';
 import { createTestDb, type TestDb } from './d1';
 import { createGameNamespace } from './game-namespace';
 import { createLobbyNamespace } from './lobby-namespace';
+import { createTournamentNamespace } from './tournament-namespace';
 import { fakeGoogleFetch, fakeIdToken, TEST_CLIENT_ID, TEST_CLIENT_SECRET, validClaims } from './google-fake';
 
 export const ORIGIN = 'https://menscacs.test';
@@ -20,10 +21,12 @@ export function createApp(options: AppOptions = {}) {
   const deps: Deps = { fetch: google.fetch, now: () => state.now, random: () => state.random };
   const games = createGameNamespace(() => env, deps);
   const lobby = createLobbyNamespace(() => env, deps);
+  const tournaments = createTournamentNamespace(() => env, deps);
   const env: Env = {
     DB: db.d1,
     GAME: games.namespace,
     LOBBY: lobby.namespace,
+    TOURNAMENT: tournaments.namespace,
     APP_ENV: options.appEnv ?? 'local',
     ...(options.google === false ? {} : { GOOGLE_CLIENT_ID: TEST_CLIENT_ID, GOOGLE_CLIENT_SECRET: TEST_CLIENT_SECRET }),
   };
@@ -63,7 +66,7 @@ export function createApp(options: AppOptions = {}) {
     return cookie;
   }
 
-  return { env, db, state, google, games, lobby, cookies, bodies, call, post, loginAs };
+  return { env, db, state, google, games, lobby, tournaments, cookies, bodies, call, post, loginAs };
 }
 
 export type App = ReturnType<typeof createApp>;

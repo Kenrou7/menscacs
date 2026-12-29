@@ -1,10 +1,13 @@
 import type { TimeCategory } from '../categories';
 import type { HandicapConfig } from '../clock/handicap';
 import type { ClockControl } from '../clock/time-control';
-import type { TournamentSystem } from './types';
+import type { GameResult as MatchResult, TournamentSystem } from './types';
 
-/** `registration`: abierta; `closed`: cerrada por el organizador (se puede reabrir); `started`: ya empezó. */
-export type TournamentStatus = 'registration' | 'closed' | 'started';
+/**
+ * `registration`: abierta; `closed`: cerrada por el organizador (se puede reabrir); `started`: ya empezó;
+ * `finished`: se jugaron todas las rondas.
+ */
+export type TournamentStatus = 'registration' | 'closed' | 'started' | 'finished';
 
 /** Errores de la API de torneos (no confundir con `TournamentError`, que es de la lógica de emparejamientos). */
 export type TournamentApiErrorCode =
@@ -19,6 +22,10 @@ export type TournamentApiErrorCode =
   | 'not_joined'
   | 'not_enough_players'
   | 'too_many_rounds'
+  | 'not_started'
+  | 'already_finished'
+  | 'already_withdrawn'
+  | 'upgrade_required'
   /** Los inscriptos cambiaron mientras se empezaba: se puede reintentar. */
   | 'conflict';
 
@@ -58,4 +65,57 @@ export interface TournamentView {
   createdAt: number;
   startedAt: number | null;
   viewer: { isOrganizer: boolean; joined: boolean };
+  /** El torneo en juego; null mientras no empezó. */
+  live: TournamentLiveView | null;
 }
+
+/** Partida de una ronda con los nombres de usuario (nunca ids); `result` desde el lado de las blancas. */
+export interface TournamentLiveGame {
+  gameId: string;
+  white: string;
+  black: string;
+  result: MatchResult | null;
+}
+
+export interface TournamentLiveRound {
+  round: number;
+  startedAt: number;
+  games: TournamentLiveGame[];
+  bye: string | null;
+}
+
+export interface TournamentLiveStanding {
+  rank: number;
+  username: string;
+  points: number;
+  played: number;
+  /** Retirado: no se lo empareja más (suizo) o no se juegan sus partidas futuras (americano). */
+  withdrawn: boolean;
+  /** Retirado americano con menos de la mitad jugada: sus partidas no cuentan. */
+  annulled: boolean;
+  tiebreaks: { headToHead?: number; sonnebornBerger: number; buchholz?: number };
+}
+
+/** Lo que se ve del torneo empezado. Sin ids de usuario. */
+export interface TournamentLiveView {
+  phase: 'playing' | 'break' | 'finished';
+  /** Última ronda lanzada (0 si ninguna). */
+  round: number;
+  totalRounds: number;
+  /** Fin del descanso; null fuera del descanso. */
+  nextRoundAt: number | null;
+  finishedAt: number | null;
+  serverNow: number;
+  rounds: TournamentLiveRound[];
+  standings: TournamentLiveStanding[];
+  viewer: {
+    /** Su partida sin terminar de la ronda en curso; null si no tiene. */
+    currentGameId: string | null;
+    withdrawn: boolean;
+  };
+}
+
+/** Lo que el servidor manda por el WebSocket del torneo. */
+export type TournamentServerMessage =
+  | { type: 'state'; live: TournamentLiveView }
+  | { type: 'error'; code: TournamentApiErrorCode };
