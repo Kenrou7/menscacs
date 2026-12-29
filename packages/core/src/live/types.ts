@@ -37,6 +37,7 @@ export type LiveErrorCode =
   | 'not_a_player'
   | 'not_started'
   | 'game_over'
+  | 'game_not_over'
   // Reglas
   | 'not_your_turn'
   | 'illegal_move'
@@ -89,6 +90,8 @@ export interface LiveGameState {
   endedAt: number | null;
   /** Ya quedó registrada en D1. */
   recorded: boolean;
+  /** Partida de revancha ya armada (la de cualquiera de los dos). Ausente = null. */
+  rematch?: string | null;
 }
 
 export type LiveActionResult =

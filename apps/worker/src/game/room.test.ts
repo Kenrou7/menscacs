@@ -368,3 +368,32 @@ describe('GameRoom: alarma y registro', () => {
     expect(t.stored().recorded).toBe(true);
   });
 });
+
+describe('revancha', () => {
+  it('guarda el id solo si lo guardado coincide con lo esperado, sin difundir ni tocar la alarma', async () => {
+    const t = setup();
+    await t.create();
+    await t.join();
+    const ws = await t.connect('u1');
+    await t.send(ws, { type: 'resign' });
+    const sent = ws.sent.length;
+    const alarms = t.ctx.alarmHistory.length;
+
+    expect(await t.call('/rematch/set', { id: 'primera', previous: null })).toEqual({ ok: true, rematch: 'primera' });
+    // Perdió la carrera: sigue la primera.
+    expect(await t.call('/rematch/set', { id: 'segunda', previous: null })).toEqual({ ok: true, rematch: 'primera' });
+    expect(await t.call('/rematch/set', { id: 'tercera', previous: 'primera' })).toEqual({ ok: true, rematch: 'tercera' });
+    expect(t.stored().rematch).toBe('tercera');
+    expect(ws.sent).toHaveLength(sent);
+    expect(t.ctx.alarmHistory).toHaveLength(alarms);
+  });
+
+  it('pedirla distingue partida inexistente, no jugador y en curso', async () => {
+    const t = setup();
+    expect(await t.call('/rematch', { userId: 'u1' })).toEqual({ ok: false, error: 'not_found' });
+    await t.create();
+    await t.join();
+    expect(await t.call('/rematch', { userId: 'u3' })).toEqual({ ok: false, error: 'not_a_player' });
+    expect(await t.call('/rematch', { userId: 'u1' })).toEqual({ ok: false, error: 'game_not_over' });
+  });
+});

@@ -18,6 +18,8 @@ export type { LiveEntry, LobbyEntry, LobbyMessage, LobbyState, LobbyView, Public
 export { gamePgn } from './pgn';
 export { parseClientMessage, parseCreateGameRequest } from './protocol';
 export type { ClientMessage, CreateGameRequest, LiveParse, ServerMessage } from './protocol';
+export { rematchOffer } from './rematch';
+export type { RematchOffer, RematchResult } from './rematch';
 export { colorOf } from './replay';
 export { FIRST_MOVE_TIMEOUT_MS } from './types';
 export type {

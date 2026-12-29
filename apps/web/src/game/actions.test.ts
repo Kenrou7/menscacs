@@ -1,6 +1,6 @@
 import type { LiveGameView } from '@menscacs/core';
 import { describe, expect, it } from 'vitest';
-import { canAnalyze, colorOf, controlsFor } from './actions';
+import { canAnalyze, canRematch, colorOf, controlsFor, rematchPath } from './actions';
 
 function view(overrides: Partial<LiveGameView> = {}): LiveGameView {
   return {
@@ -80,6 +80,23 @@ describe('controlsFor', () => {
   it('el espectador no tiene ninguna acción', () => {
     const controls = controlsFor(view({ drawOffer: 'black' }), null, false);
     expect(controls).toMatchObject({ canMove: false, canResign: false, canOfferWithMove: false, incomingDraw: false });
+  });
+});
+
+describe('revancha', () => {
+  it('se ofrece solo a quien jugó y con la partida terminada o anulada', () => {
+    for (const status of ['finished', 'aborted'] as const) {
+      expect(canRematch(view({ status }), 'white')).toBe(true);
+      expect(canRematch(view({ status }), null)).toBe(false);
+    }
+    for (const status of ['waiting', 'started', 'declined'] as const) {
+      expect(canRematch(view({ status }), 'black')).toBe(false);
+    }
+  });
+
+  it('lleva a esperar o aceptar el desafío, o a jugar si ya empezó', () => {
+    expect(rematchPath(view({ id: 'abc', status: 'waiting' }))).toBe('/challenge/abc');
+    expect(rematchPath(view({ id: 'abc', status: 'started' }))).toBe('/game/abc');
   });
 });
 

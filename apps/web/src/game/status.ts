@@ -59,6 +59,8 @@ export function errorKey(code: LiveErrorCode): MessageKey {
       return 'game.error.not_your_turn';
     case 'game_over':
       return 'game.error.game_over';
+    case 'game_not_over':
+      return 'game.error.game_not_over';
     default:
       return 'game.error.generic';
   }
