@@ -1,77 +1,19 @@
-import { parseCreateGameRequest, type LiveErrorCode, type LiveGameView } from '@menscacs/core';
+import { parseCreateGameRequest } from '@menscacs/core';
 import { randomToken } from './crypto';
 import type { Deps, Env } from './env';
-import { USER_HEADER, type CreateBody, type DeclineBody, type JoinBody } from './game/room';
+import { callRoom, failLive, openGame, playerOf, roomOf, type RoomReply } from './game/gateway';
+import { USER_HEADER, type CreateBody } from './game/room';
 import { jsonNoStore } from './http';
-import { addToLobby, removeFromLobby, startInLobby } from './lobby/routes';
+import { removeFromLobby, startInLobby } from './lobby/routes';
+import { rematchGame } from './rematch';
 import { readJson, sameOrigin } from './request';
 import { sessionUser } from './sessions';
-import { findUserByUsername, type UserProfile } from './users';
-
-const STATUS: Record<LiveErrorCode, number> = {
-  invalid_message: 400,
-  invalid_body: 400,
-  invalid_time_control: 400,
-  unsupported_time_control: 400,
-  invalid_color: 400,
-  invalid_handicap: 400,
-  invalid_opponent: 400,
-  unauthorized: 401,
-  forbidden: 403,
-  own_game: 403,
-  not_invited: 403,
-  not_a_player: 403,
-  not_found: 404,
-  user_not_found: 404,
-  upgrade_required: 426,
-  already_exists: 409,
-  game_full: 409,
-  declined: 409,
-  not_started: 409,
-  game_over: 409,
-  not_your_turn: 409,
-  illegal_move: 409,
-  no_draw_offer: 409,
-  own_draw_offer: 409,
-  cannot_claim_draw: 409,
-};
+import { findUserByUsername } from './users';
 
 const GAME_ID = /^[A-Za-z0-9_-]{8,32}$/;
-const ROUTE = /^\/api\/games(?:\/([^/]+)(?:\/(join|decline|ws))?)?$/;
+const ROUTE = /^\/api\/games(?:\/([^/]+)(?:\/(join|decline|rematch|ws))?)?$/;
 /** Host ficticio: el Durable Object solo mira el método y la ruta. */
 const ROOM_URL = 'https://game';
-
-type RoomReply = { ok: true; game: LiveGameView } | { ok: false; error: LiveErrorCode };
-
-function failLive(error: LiveErrorCode): Response {
-  return jsonNoStore({ ok: false, error }, STATUS[error]);
-}
-
-function roomOf(env: Env, id: string): DurableObjectStub {
-  return env.GAME.get(env.GAME.idFromName(id));
-}
-
-async function callRoom(
-  env: Env,
-  id: string,
-  path: string,
-  init: { method: 'GET' } | { method: 'POST'; body: CreateBody | JoinBody | DeclineBody },
-): Promise<RoomReply> {
-  const response = await roomOf(env, id).fetch(`${ROOM_URL}${path}`, {
-    method: init.method,
-    ...(init.method === 'POST' ? { body: JSON.stringify(init.body) } : {}),
-  });
-  return (await response.json()) as RoomReply;
-}
-
-/** Sesión con nombre de usuario elegido, como en el resto de las acciones de cuenta. */
-async function playerOf(request: Request, env: Env, deps: Deps): Promise<{ id: string; username: string } | Response> {
-  if (!sameOrigin(request)) return failLive('forbidden');
-  const user: UserProfile | null = await sessionUser(env.DB, request, deps.now());
-  if (!user) return failLive('unauthorized');
-  if (!user.username) return failLive('forbidden');
-  return { id: user.id, username: user.username };
-}
 
 async function createGame(request: Request, env: Env, deps: Deps): Promise<Response> {
   const player = await playerOf(request, env, deps);
@@ -89,13 +31,12 @@ async function createGame(request: Request, env: Env, deps: Deps): Promise<Respo
   }
   const creatorColor = color === 'random' ? (deps.random() < 0.5 ? 'white' : 'black') : color;
   const id = randomToken(9);
-  const reply = await callRoom(env, id, '/create', {
-    method: 'POST',
-    body: { id, timeControl, handicap, creator: { userId: player.id, username: player.username }, creatorColor, invitee },
-  });
+  const reply = await openGame(
+    env,
+    { id, timeControl, handicap, creator: { userId: player.id, username: player.username }, creatorColor, invitee },
+    listed,
+  );
   if (!reply.ok) return failLive(reply.error);
-  // Las partidas por link no se publican: solo las abiertas y los desafíos pasan por el lobby.
-  if (listed || invitee) await addToLobby(env, reply.game, { userId: player.id, color: creatorColor }, invitee);
   return jsonNoStore({ ok: true, id, game: reply.game }, 201);
 }
 
@@ -148,6 +89,7 @@ export async function handleGames(request: Request, env: Env, deps: Deps): Promi
   if (!GAME_ID.test(id)) return failLive('not_found');
   if (action === 'join') return request.method === 'POST' ? joinGame(id, request, env, deps) : null;
   if (action === 'decline') return request.method === 'POST' ? declineGame(id, request, env, deps) : null;
+  if (action === 'rematch') return request.method === 'POST' ? rematchGame(id, request, env, deps) : null;
   if (action === 'ws') return request.method === 'GET' ? connectGame(id, request, env, deps) : null;
   return request.method === 'GET' ? viewGame(id, env) : null;
 }

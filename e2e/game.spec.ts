@@ -155,6 +155,49 @@ test('abandonar pide confirmación', async ({ browser }, info) => {
   }
 });
 
+test('revancha: tras abandonar, el rival recibe el desafío y juega con los colores invertidos', async ({ browser }, info) => {
+  const table = await openTable(browser, info);
+  try {
+    const { white, black } = table;
+    await expect(white.page.getByTestId('rematch-button')).toHaveCount(0);
+    await white.page.getByRole('button', { name: 'Abandonar' }).click();
+    await white.page.getByRole('dialog').getByRole('button', { name: 'Sí, abandonar' }).click();
+    for (const seat of [white, black]) await expect(status(seat.page)).toHaveText('Ganan las negras por abandono');
+
+    await white.page.getByTestId('rematch-button').click();
+    await expect(white.page).toHaveURL(/\/challenge\/[\w-]+$/);
+    const rematchId = new URL(white.page.url()).pathname.split('/').at(-1) ?? '';
+
+    const notice = black.page.getByTestId('challenge-notice');
+    await expect(notice).toContainText(`@${white.name} te desafía`);
+    await notice.getByRole('link', { name: 'Ver y aceptar' }).click();
+    await black.page.getByRole('button', { name: 'Aceptar y jugar' }).click();
+    for (const seat of [white, black]) await expect(seat.page).toHaveURL(new RegExp(`/game/${rematchId}$`));
+
+    // Colores invertidos: ahora las negras las lleva quien antes jugaba con blancas.
+    await expect(white.page.getByRole('grid')).toHaveAttribute('data-orientation', 'black');
+    await expect(black.page.getByRole('grid')).toHaveAttribute('data-orientation', 'white');
+    await expect(status(black.page)).toHaveText('Te toca.');
+  } finally {
+    await closeTable(table);
+  }
+});
+
+test('el botón de sonido silencia y reactiva', async ({ browser }, info) => {
+  const table = await openTable(browser, info);
+  try {
+    const toggle = table.white.page.getByTestId('sound-toggle');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(toggle).toHaveText('Activar sonido');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  } finally {
+    await closeTable(table);
+  }
+});
+
 test('tablas por acuerdo: se ofrecen con la jugada y el rival acepta', async ({ browser }, info) => {
   const table = await openTable(browser, info);
   try {

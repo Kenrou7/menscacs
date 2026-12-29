@@ -12,6 +12,17 @@ export function colorOf(view: LiveGameView, username: string | null): Color | nu
 /** El análisis se ofrece recién cuando la partida terminó; antes, nadie (ni jugadores ni espectadores). */
 export const canAnalyze = (view: LiveGameView): boolean => view.status === 'finished';
 
+/** La revancha se ofrece a quien jugó, al terminar o anularse la partida (el servidor lo vuelve a validar). */
+export const canRematch = (view: LiveGameView, mine: Color | null): boolean =>
+  mine !== null && (view.status === 'finished' || view.status === 'aborted');
+
+/**
+ * A dónde ir con la partida de revancha: a esperar o aceptar el desafío (`/challenge/:id`,
+ * según quién la armó) o directo a jugar si ya empezó.
+ */
+export const rematchPath = (game: LiveGameView): string =>
+  `/${game.status === 'started' ? 'game' : 'challenge'}/${encodeURIComponent(game.id)}`;
+
 export interface GameControls {
   /** Puede mover: es jugador, la partida sigue, le toca y está viendo la posición en vivo. */
   canMove: boolean;

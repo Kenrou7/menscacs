@@ -5,6 +5,7 @@ import {
   joinLiveGame,
   nextDeadline,
   parseClientMessage,
+  rematchOffer,
   settle,
   viewOf,
   type ClockControl,
@@ -46,6 +47,12 @@ export interface DeclineBody {
   userId: string;
 }
 
+export interface RematchSetBody {
+  id: string;
+  /** Lo que quien pide creía que estaba guardado; si ya cambió, pierde la carrera. */
+  previous: string | null;
+}
+
 /** Lo mínimo que se usa del contexto del Durable Object (para poder reemplazarlo en tests). */
 export interface RoomSocket {
   send(data: string): void;
@@ -84,6 +91,10 @@ export class GameRoom {
         return this.join((await request.json()) as JoinBody);
       case 'POST /decline':
         return this.decline((await request.json()) as DeclineBody);
+      case 'POST /rematch':
+        return this.rematch((await request.json()) as DeclineBody);
+      case 'POST /rematch/set':
+        return this.setRematch((await request.json()) as RematchSetBody);
       case 'GET /view':
         return this.view();
       case 'GET /ws':
@@ -141,6 +152,24 @@ export class GameRoom {
     // Rechazar dos veces no cambia nada: no hace falta guardar ni difundir de nuevo.
     if (result.state !== state) await this.commit(result.state, now);
     return json({ ok: true, game: viewOf(result.state, now) });
+  }
+
+  private async rematch(body: DeclineBody): Promise<Response> {
+    const state = await this.load();
+    if (!state) return fail('not_found');
+    const result = rematchOffer(state, body.userId);
+    return result.ok ? json({ ok: true, rematch: result.offer }) : fail(result.error);
+  }
+
+  /** Compare-and-set del id de revancha: si los dos la piden a la vez, queda una sola. */
+  private async setRematch(body: RematchSetBody): Promise<Response> {
+    const state = await this.load();
+    if (!state) return fail('not_found');
+    const current = state.rematch ?? null;
+    if (current !== body.previous) return json({ ok: true, rematch: current });
+    // Solo se guarda el id: no cambia nada de lo que se ve, así que no se difunde ni se toca la alarma.
+    await this.ctx.storage.put(STATE_KEY, { ...state, rematch: body.id });
+    return json({ ok: true, rematch: body.id });
   }
 
   private async view(): Promise<Response> {
@@ -223,7 +252,8 @@ export class GameRoom {
         // Ambos pasos son idempotentes: si uno falla, el reintento repite los dos.
         await endInLobby(this.env, state.id);
         recorded = true;
-        await this.ctx.storage.put(STATE_KEY, { ...state, recorded: true });
+        // Se relee: entre medio pudo guardarse la revancha y no hay que pisarla.
+        await this.ctx.storage.put(STATE_KEY, { ...((await this.load()) ?? state), recorded: true });
       } catch (error) {
         console.error('game: no se pudo registrar la partida o avisar al lobby', state.id, error);
       }

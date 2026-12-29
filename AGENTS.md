@@ -90,7 +90,7 @@ Ejemplos con base de 5 min y valores por defecto (son tests obligatorios):
 - **Premove:** una jugada anticipada en partidas con reloj. Se ejecuta apenas llega la del rival, sin demora visible, y se cancela si ya no es legal.
 - **Correspondencia:** cada jugada se confirma antes de enviarla. La portada muestra en cuáles te toca.
 - **Reconexión:** automática; el reloj sigue corriendo.
-- **Revancha:** mismas condiciones y colores invertidos.
+- **Revancha:** mismas condiciones (ritmo y handicap) y colores invertidos. *(supuesto)* Es un desafío por nombre al rival, que se ofrece al terminar o anularse la partida; si los dos la piden, se usa la misma partida.
 - **Espectadores:** cualquiera con el link mira en vivo (jugadas y relojes), con o sin cuenta, sin poder actuar. La portada lista las partidas en curso: entran al aceptarse y salen al terminar o anularse.
 
 ## Revisión y análisis
@@ -129,7 +129,7 @@ Ejemplos con base de 5 min y valores por defecto (son tests obligatorios):
 - **Preferencias en el navegador** *(supuesto)*: tema (`menscacs.theme`), idioma (`menscacs.locale`) y sonido (`menscacs.sound`, activado por defecto) se guardan en `localStorage`, funcionan sin cuenta y se aplican antes de pintar para que no haya parpadeo. Con cuenta, también se guardan en el servidor y se aplican al ingresar en cualquier dispositivo (lo del servidor gana; lo que no se guardó queda como esté en el navegador).
 - **URLs en inglés:** `/`, `/play`, `/challenge/:id`, `/game/:id`, `/game/:id/analysis`, `/tournaments`, `/tournaments/new`, `/tournaments/:id`, `/player/:username`, `/settings`, `/login`, `/onboarding`, `/privacy`, `/board` *(supuesto: tablero libre para probar jugadas, sin partida)*.
 - **Accesibilidad:** teclado, foco visible, contraste AA, jugadas anunciadas a lectores de pantalla y nada que dependa solo del color.
-- Sonidos de jugada, captura, jaque, poco tiempo y final, con opción de silenciar.
+- Sonidos de jugada, captura, jaque, poco tiempo y final, con opción de silenciar (en la partida y en la configuración). Se sintetizan en el navegador con Web Audio: no hay archivos de terceros (licencia en `apps/web/src/sound/README.md`). *(supuesto)* "Poco tiempo" suena una vez por partida, solo para quien juega, al quedarle el 10% de su tiempo base (mínimo 5 s, máximo 20 s).
 
 ## Convenciones
 

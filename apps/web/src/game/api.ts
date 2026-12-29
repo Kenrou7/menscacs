@@ -16,6 +16,10 @@ export const declineGame = (fetchFn: FetchFn, id: string): Promise<ApiResult<Gam
 export const joinGame = (fetchFn: FetchFn, id: string): Promise<ApiResult<GameReply, GameApiError>> =>
   post<GameReply, LiveErrorCode>(fetchFn, `/api/games/${encodeURIComponent(id)}/join`);
 
+/** Revancha de una partida terminada: devuelve la partida nueva, o la que ya armó el rival. */
+export const rematchGame = (fetchFn: FetchFn, id: string): Promise<ApiResult<GameReply, GameApiError>> =>
+  post<GameReply, LiveErrorCode>(fetchFn, `/api/games/${encodeURIComponent(id)}/rematch`);
+
 /** Una partida por su id, en el estado en que está (también las terminadas, para revisarlas). */
 export const fetchGame = (fetchFn: FetchFn, id: string): Promise<ApiResult<GameReply, GameApiError>> =>
   request<GameReply, LiveErrorCode>(fetchFn, `/api/games/${encodeURIComponent(id)}`);

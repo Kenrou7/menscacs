@@ -8,12 +8,15 @@ import { PlayerStrip } from '../board/PlayerStrip';
 import { stripColors } from '../board/strip';
 import { Link } from '../components/Link';
 import { useI18n } from '../i18n';
-import { canAnalyze, controlsFor } from './actions';
+import { SoundToggle } from '../sound/SoundToggle';
+import { GameSounds } from '../sound/GameSounds';
+import { canAnalyze, canRematch, controlsFor } from './actions';
 import { ConnectionBanner } from './ConnectionBanner';
 import { FirstMoveNotice } from './FirstMoveNotice';
 import { GameActions } from './GameActions';
 import { GameClock } from './GameClock';
 import { MoveList } from './MoveList';
+import { RematchButton } from './RematchButton';
 import { viewIndex, type Viewing } from './replay';
 import { errorKey, statusKey } from './status';
 import type { LiveGame, Snapshot } from './useLiveGame';
@@ -64,6 +67,7 @@ export function GameScreen({ snapshot, mine, live }: GameScreenProps) {
 
   return (
     <div className="game-layout">
+      <GameSounds snapshot={snapshot} mine={mine} />
       <div className="game-info">
         <h1>{t('page.game.title')}</h1>
         <p className="game-status" data-testid="game-status" role="status">
@@ -119,6 +123,8 @@ export function GameScreen({ snapshot, mine, live }: GameScreenProps) {
           <button type="button" className="button secondary" onClick={() => setFlipped(!flipped)}>
             {t('board.flip')}
           </button>
+          <SoundToggle />
+          {canRematch(view, mine) && <RematchButton gameId={view.id} />}
           {canAnalyze(view) && (
             <Link to={`/game/${encodeURIComponent(view.id)}/analysis`} className="button secondary" data-testid="analysis-link">
               {t('game.analysis.link')}
