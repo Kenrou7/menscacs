@@ -72,7 +72,7 @@ test('el tablero cuadrado cabe en el ancho disponible y bloquea el desplazamient
   const viewport = page.viewportSize()!;
   expect(box!.x).toBeGreaterThanOrEqual(0);
   expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
-  if (info.project.name === 'mobile') expect(box!.width).toBeGreaterThan(300);
+  if (info.project.name.startsWith('mobile')) expect(box!.width).toBeGreaterThan(300);
   else expect(box!.width).toBeLessThanOrEqual(560);
   expect(await board(page).evaluate((el) => getComputedStyle(el).touchAction)).toBe('none');
 });

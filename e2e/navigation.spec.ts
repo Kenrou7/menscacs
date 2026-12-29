@@ -7,7 +7,7 @@ test('en computadora los links de navegación están visibles; en celular, tras 
   const nav = page.getByRole('navigation', { name: 'Principal' });
   const menu = page.getByRole('button', { name: 'Menú' });
 
-  if (info.project.name === 'mobile') {
+  if (info.project.name.startsWith('mobile')) {
     await expect(menu).toBeVisible();
     await expect(menu).toHaveAttribute('aria-expanded', 'false');
     await expect(nav).toBeHidden();
@@ -22,12 +22,12 @@ test('en computadora los links de navegación están visibles; en celular, tras 
     await expect(page).toHaveURL(/\/tournaments$/);
   }
   await expect(page.getByRole('heading', { level: 1, name: 'Torneos' })).toBeFocused();
-  if (info.project.name === 'mobile') await menu.click();
+  if (info.project.name.startsWith('mobile')) await menu.click();
   await expect(nav.getByRole('link', { name: 'Torneos' })).toHaveAttribute('aria-current', 'page');
 });
 
 test('Escape cierra el menú en celular', async ({ page }, info) => {
-  test.skip(info.project.name !== 'mobile', 'solo hay menú desplegable en celular');
+  test.skip(!info.project.name.startsWith('mobile'), 'solo hay menú desplegable en celular');
   await page.goto('/');
   const menu = page.getByRole('button', { name: 'Menú' });
   await menu.click();
