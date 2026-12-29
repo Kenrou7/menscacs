@@ -276,5 +276,12 @@ export const en: Record<keyof typeof es, string> = {
   'lobby.entry.play': 'Play',
   'lobby.entry.playAgainst': 'Play against {name}',
   'lobby.entry.mine': 'Yours',
+  'live.title': 'Games in progress',
+  'live.empty': 'There are no games in progress.',
+  'live.entry.players': '{white} – {black}',
+  'live.entry.watch': 'Watch',
+  'live.entry.watchAria': 'Watch the game of {white} against {black}',
+  'game.spectator.notice': 'You are watching this game.',
+  'game.analysis.link': 'Analyze',
   'game.status.declined': 'The challenge was declined.',
 };

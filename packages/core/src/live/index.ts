@@ -1,15 +1,20 @@
 export { applyAction, createLiveGame, declineLiveGame, joinLiveGame, nextDeadline, settle } from './live-game';
 export {
   addEntry,
+  dropStaleLive,
   emptyLobby,
+  endGame,
+  LIVE_MAX_AGE_MS,
   LOBBY_GRACE_MS,
   lobbyViewFor,
   nextWithdrawal,
+  normalizeLobby,
   removeEntry,
+  startGame,
   syncPresence,
   withdrawAbsent,
 } from './lobby';
-export type { LobbyEntry, LobbyMessage, LobbyState, LobbyView, PublicLobbyEntry } from './lobby';
+export type { LiveEntry, LobbyEntry, LobbyMessage, LobbyState, LobbyView, PublicLobbyEntry } from './lobby';
 export { parseClientMessage, parseCreateGameRequest } from './protocol';
 export type { ClientMessage, CreateGameRequest, LiveParse, ServerMessage } from './protocol';
 export { colorOf } from './replay';

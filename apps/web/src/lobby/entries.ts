@@ -1,4 +1,9 @@
-import type { Color, PublicLobbyEntry } from '@menscacs/core';
+import type { Color, LiveEntry, PublicLobbyEntry } from '@menscacs/core';
+
+/** Las que empezaron hace menos tiempo primero. */
+export function recentLiveFirst(entries: readonly LiveEntry[]): LiveEntry[] {
+  return [...entries].sort((a, b) => b.startedAt - a.startedAt);
+}
 
 /** Las más nuevas primero: son las que probablemente siguen con su creador mirando. */
 export function newestFirst(entries: readonly PublicLobbyEntry[]): PublicLobbyEntry[] {

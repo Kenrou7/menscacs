@@ -6,8 +6,9 @@ import type { Orientation } from '../board/geometry';
 import type { MoveRequest } from '../board/interaction';
 import { PlayerStrip } from '../board/PlayerStrip';
 import { stripColors } from '../board/strip';
+import { Link } from '../components/Link';
 import { useI18n } from '../i18n';
-import { controlsFor } from './actions';
+import { canAnalyze, controlsFor } from './actions';
 import { ConnectionBanner } from './ConnectionBanner';
 import { FirstMoveNotice } from './FirstMoveNotice';
 import { GameActions } from './GameActions';
@@ -68,6 +69,11 @@ export function GameScreen({ snapshot, mine, live }: GameScreenProps) {
         <p className="game-status" data-testid="game-status" role="status">
           {t(statusKey(view, mine))}
         </p>
+        {mine === null && view.status === 'started' && (
+          <p className="notice" data-testid="spectator-notice">
+            {t('game.spectator.notice')}
+          </p>
+        )}
         <FirstMoveNotice snapshot={snapshot} />
         <ConnectionBanner status={live.status} restored={live.restored} />
         {live.error && (
@@ -113,6 +119,11 @@ export function GameScreen({ snapshot, mine, live }: GameScreenProps) {
           <button type="button" className="button secondary" onClick={() => setFlipped(!flipped)}>
             {t('board.flip')}
           </button>
+          {canAnalyze(view) && (
+            <Link to={`/game/${encodeURIComponent(view.id)}/analysis`} className="button secondary" data-testid="analysis-link">
+              {t('game.analysis.link')}
+            </Link>
+          )}
         </div>
         <GameActions controls={controls} offerDraw={offerDraw} onOfferDraw={setOfferDraw} send={live.send} />
         <MoveList moves={view.moves} viewing={viewing} onViewing={setViewing} />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LOBBY_GRACE_MS, type LobbyEntry, type LobbyMessage } from '@menscacs/core';
+import { LIVE_MAX_AGE_MS, LOBBY_GRACE_MS, type LobbyEntry, type LobbyMessage } from '@menscacs/core';
 import type { Env } from '../env';
 import { FakeContext, FakeSocket } from '../test/room-ctx';
 import { Lobby } from './lobby';
@@ -39,7 +39,7 @@ function setup() {
   }
   const view = (ws: FakeSocket) => (ws.messages.at(-1) as unknown as LobbyMessage | undefined) ?? null;
   const openIds = (ws: FakeSocket) => view(ws)?.open.map((e) => e.gameId);
-  return { ctx, clock, lobby, add, remove, connect, leave, view, openIds };
+  return { ctx, clock, lobby, post, add, remove, connect, leave, view, openIds };
 }
 
 describe('Lobby: lista en vivo', () => {
@@ -166,6 +166,41 @@ describe('Lobby: retiro cuando el creador se va', () => {
     t.clock.now = T0 + LOBBY_GRACE_MS + 1;
     const late = await t.connect(null);
     expect(t.openIds(late)).toEqual([]);
+  });
+});
+
+describe('Lobby: partidas en curso', () => {
+  const live = { gameId: 'g1', white: { username: 'ana', elo: 1200 }, black: { username: 'beto', elo: 1200 }, timeControl: { kind: 'clock', baseMinutes: 5, incrementSeconds: 0 }, category: 'blitz', handicap: null, startedAt: T0 };
+  const liveIds = (t: ReturnType<typeof setup>, ws: FakeSocket) => t.view(ws)?.live.map((e) => e.gameId);
+
+  it('empezar saca la espera y suma la en curso; terminar la saca, y repetirlo no difunde', async () => {
+    const t = setup();
+    const watcher = await t.connect(null);
+    await t.add(entry('g1', 'u1'));
+    await t.post('/start', { gameId: 'g1', live });
+    expect(t.openIds(watcher)).toEqual([]);
+    expect(liveIds(t, watcher)).toEqual(['g1']);
+    await t.post('/end', { gameId: 'g1' });
+    expect(liveIds(t, watcher)).toEqual([]);
+    const before = watcher.sent.length;
+    await t.post('/end', { gameId: 'g1' });
+    expect(watcher.sent).toHaveLength(before);
+  });
+
+  it('un estado guardado antes de existir `live` sigue andando', async () => {
+    const t = setup();
+    t.ctx.data.set('lobby', { entries: [], absentSince: {} });
+    const watcher = await t.connect(null);
+    expect(liveIds(t, watcher)).toEqual([]);
+  });
+
+  it('descarta las que superan el tope de edad al asentar', async () => {
+    const t = setup();
+    const watcher = await t.connect(null);
+    await t.post('/start', { gameId: 'g1', live });
+    t.clock.now = T0 + LIVE_MAX_AGE_MS;
+    await t.lobby.alarm();
+    expect(liveIds(t, watcher)).toEqual([]);
   });
 });
 

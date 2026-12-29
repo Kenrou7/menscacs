@@ -16,7 +16,19 @@ function setup() {
   for (const [id, name] of users) {
     db.sqlite.prepare('INSERT INTO users (id, username, username_lower, created_at) VALUES (?, ?, ?, ?)').run(id, name, name, T0);
   }
-  const failure = { insert: false };
+  const failure = { insert: false, lobby: false };
+  // Lobby falso: guarda los avisos de fin y puede fallar.
+  const lobbyCalls: string[] = [];
+  const lobby = {
+    idFromName: (name: string) => name,
+    get: () => ({
+      fetch: (url: string, init?: RequestInit) => {
+        if (failure.lobby) return Promise.resolve(new Response('caído', { status: 503 }));
+        lobbyCalls.push(`${new URL(url).pathname} ${String(init?.body)}`);
+        return Promise.resolve(new Response('{"ok":true}'));
+      },
+    }),
+  } as unknown as DurableObjectNamespace;
   const flaky = {
     prepare: (sql: string) => {
       if (failure.insert && sql.includes('INSERT INTO games')) throw new Error('D1 caído');
@@ -25,7 +37,7 @@ function setup() {
   } as unknown as D1Database;
   const clock = { now: T0 };
   const ctx = new FakeContext();
-  const env = { DB: flaky, APP_ENV: 'local' } as unknown as Env;
+  const env = { DB: flaky, LOBBY: lobby, APP_ENV: 'local' } as unknown as Env;
   const room = new GameRoom(ctx, env, { fetch, now: () => clock.now, random: () => 0.5 });
 
   async function call(path: string, body?: unknown, method = body === undefined ? 'GET' : 'POST'): Promise<Reply> {
@@ -52,7 +64,7 @@ function setup() {
   const send = (ws: FakeSocket, message: unknown) => room.webSocketMessage(ws, JSON.stringify(message));
   const rows = () => db.sqlite.prepare('SELECT * FROM games').all().map((row) => ({ ...row }) as Record<string, unknown>);
   const stored = () => ctx.data.get('game') as LiveGameState;
-  return { db, ctx, room, clock, failure, call, create, join, connect, send, rows, stored };
+  return { db, ctx, room, clock, failure, lobbyCalls, call, create, join, connect, send, rows, stored };
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -332,5 +344,27 @@ describe('GameRoom: alarma y registro', () => {
     expect(t.rows()).toHaveLength(1);
     expect(t.stored().recorded).toBe(true);
     expect(t.ctx.alarm).toBeNull();
+  });
+
+  it('al terminar avisa al lobby; si el aviso falla se reintenta con la alarma', async () => {
+    const t = setup();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await t.create();
+    await t.join();
+    const ws = await t.connect('u2');
+    t.failure.lobby = true;
+    t.clock.now = T0 + 1000;
+    await t.send(ws, { type: 'resign' });
+    expect(error).toHaveBeenCalled();
+    expect(t.lobbyCalls).toEqual([]);
+    expect(t.stored()).toMatchObject({ status: 'finished', recorded: false });
+    expect(t.ctx.alarm).toBe(T0 + 1000 + RECORD_RETRY_MS);
+
+    t.failure.lobby = false;
+    t.clock.now = T0 + 1000 + RECORD_RETRY_MS;
+    await t.room.alarm();
+    expect(t.lobbyCalls).toEqual(['/end {"gameId":"partida-1"}']);
+    expect(t.rows()).toHaveLength(1);
+    expect(t.stored().recorded).toBe(true);
   });
 });
