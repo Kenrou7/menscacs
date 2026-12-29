@@ -32,6 +32,21 @@ export function validateTimeControl<T extends TimeControl>(tc: T): T {
   return tc;
 }
 
+/** Ritmos habituales con reloj que se ofrecen a un toque al crear una partida. */
+export const CLOCK_PRESETS: readonly { baseMinutes: number; incrementSeconds: number }[] = [
+  { baseMinutes: 1, incrementSeconds: 0 },
+  { baseMinutes: 2, incrementSeconds: 1 },
+  { baseMinutes: 3, incrementSeconds: 0 },
+  { baseMinutes: 3, incrementSeconds: 2 },
+  { baseMinutes: 5, incrementSeconds: 0 },
+  { baseMinutes: 5, incrementSeconds: 3 },
+  { baseMinutes: 10, incrementSeconds: 0 },
+  { baseMinutes: 10, incrementSeconds: 5 },
+  { baseMinutes: 15, incrementSeconds: 10 },
+  { baseMinutes: 30, incrementSeconds: 0 },
+  { baseMinutes: 30, incrementSeconds: 20 },
+];
+
 export function categoryOf(tc: TimeControl): TimeCategory {
   validateTimeControl(tc);
   if (tc.kind === 'correspondence') return 'correspondence';

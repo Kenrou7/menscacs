@@ -4,6 +4,7 @@ import { useI18n, type MessageKey } from '../i18n';
 import { navigate } from '../router/navigation';
 import { errorMessageKey } from '../session/form';
 import type { ApiError } from '../session/api';
+import { afterLoginPath, googleStartPath, nextFromSearch } from '../session/returnTo';
 import { useSession } from '../session/useSession';
 
 const LOGIN_ERRORS = ['state', 'denied', 'failed'] as const;
@@ -28,7 +29,7 @@ function TestLogin() {
     const result = await actions.testLogin(name.trim() || undefined);
     setBusy(false);
     if (!result.ok) return setError(result.error);
-    navigate(result.value.user?.username ? '/' : '/onboarding');
+    navigate(afterLoginPath(Boolean(result.value.user?.username), nextFromSearch(window.location.search)));
   }
 
   return (
@@ -59,6 +60,7 @@ export function Login() {
   const { t } = useI18n();
   const session = useSession();
   const errorKey = loginErrorKey();
+  const next = nextFromSearch(window.location.search);
 
   if (session.status === 'loading') return <LoginShell><p>{t('session.loading')}</p></LoginShell>;
   if (session.status === 'error') return <LoginShell><p role="alert">{t('session.loadError')}</p></LoginShell>;
@@ -69,7 +71,7 @@ export function Login() {
       <LoginShell>
         <p>{user.username ? t('login.already', { name: user.username }) : t('login.alreadyNoName')}</p>
         <div className="actions">
-          <Link to={user.username ? '/' : '/onboarding'} className="button">
+          <Link to={afterLoginPath(Boolean(user.username), next)} className="button">
             {user.username ? t('login.goHome') : t('nav.chooseName')}
           </Link>
         </div>
@@ -82,7 +84,7 @@ export function Login() {
       {errorKey && <p role="alert" className="error">{t(errorKey)}</p>}
       <div className="actions">
         {googleEnabled ? (
-          <a href="/api/auth/google/start" className="button">
+          <a href={googleStartPath(next)} className="button">
             {t('login.google')}
           </a>
         ) : (

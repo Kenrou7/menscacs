@@ -95,6 +95,34 @@ describe('ingreso con Google', () => {
     expect((await me(app)).user?.username).toBe('Pepe');
   });
 
+  it('con next válido vuelve ahí; sin nombre pasa por el onboarding conservándolo', async () => {
+    const app = createApp();
+    const first = await loginWithGoogle(app, '/challenge/abc.1?x=1');
+    expect(first.headers.get('location')).toBe(`/onboarding?next=${encodeURIComponent('/challenge/abc.1?x=1')}`);
+    await app.post('/api/auth/username', { username: 'Pepe' });
+    app.cookies.clear();
+    const again = await loginWithGoogle(app, '/challenge/abc.1?x=1');
+    expect(again.headers.get('location')).toBe('/challenge/abc.1?x=1');
+    expect(app.cookies.has('menscacs_oauth')).toBe(false);
+  });
+
+  it('un next externo o inválido se descarta y se vuelve a la portada', async () => {
+    for (const next of ['https://evil.example', '//evil.example', '/\\evil.example', '/%2fevil.example', 'play']) {
+      const app = createApp();
+      const res = await loginWithGoogle(app, next);
+      expect(res.headers.get('location'), next).toBe('/onboarding');
+    }
+  });
+
+  it('un next manipulado en la cookie se vuelve a validar al volver de Google', async () => {
+    const app = createApp();
+    const start = await app.call('/api/auth/google/start');
+    const state = new URL(start.headers.get('location') ?? '').searchParams.get('state') ?? '';
+    app.cookies.set('menscacs_oauth', `${app.cookies.get('menscacs_oauth')}.${encodeURIComponent('//evil.example')}`);
+    const res = await app.call(`/api/auth/google/callback?code=codigo-123&state=${state}`);
+    expect(res.headers.get('location')).toBe('/onboarding');
+  });
+
   it('un state que no coincide se rechaza y no crea sesión', async () => {
     const app = createApp();
     await app.call('/api/auth/google/start');

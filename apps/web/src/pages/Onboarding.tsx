@@ -5,6 +5,7 @@ import { useI18n } from '../i18n';
 import { navigate } from '../router/navigation';
 import type { ApiError } from '../session/api';
 import { buildUsernameRequest, errorMessageKey, type EloInputs } from '../session/form';
+import { loginPath, nextFromSearch } from '../session/returnTo';
 import { useSession } from '../session/useSession';
 
 function Shell({ children }: { children: ReactNode }) {
@@ -34,7 +35,7 @@ function OnboardingForm() {
     const result = await actions.chooseUsername(request.value);
     setBusy(false);
     if (!result.ok) return setError(result.error);
-    navigate('/');
+    navigate(nextFromSearch(window.location.search) ?? '/');
   }
 
   const setCategory = (category: TimeCategory, value: string): void => setElo({ ...elo, [category]: value });
@@ -99,7 +100,7 @@ export function Onboarding() {
       <Shell>
         <p>{t('onboarding.needLogin')}</p>
         <div className="actions">
-          <Link to="/login" className="button">
+          <Link to={loginPath(nextFromSearch(window.location.search))} className="button">
             {t('nav.login')}
           </Link>
         </div>
