@@ -108,6 +108,17 @@
   border: 0;
 }
 
+/* Jugada anticipada: rayado diagonal con recuadro de acento. */
+.board-square[data-premove]::before {
+  background: repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--accent) 40%, transparent) 0 6px,
+    transparent 6px 12px
+  );
+  box-shadow: inset 0 0 0 3px var(--accent);
+  border: 0;
+}
+
 /* Jaque: doble anillo rojo y esquinas marcadas. */
 .board-square[data-check]::before {
   background: radial-gradient(circle, color-mix(in srgb, var(--board-check) 65%, transparent) 0%, transparent 75%);

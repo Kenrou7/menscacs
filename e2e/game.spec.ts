@@ -291,6 +291,67 @@ test('quien mira sin cuenta ve la partida pero no puede mover', async ({ browser
   }
 });
 
+test('jugada anticipada: negras la ponen y sale sola apenas mueven las blancas', async ({ browser }, info) => {
+  const table = await openTable(browser, info);
+  try {
+    const { black } = table;
+    await square(black.page, 'e7').click();
+    await square(black.page, 'e5').click();
+    await expect(square(black.page, 'e5')).toHaveAttribute('data-premove', 'true');
+    await expect(black.page.getByTestId('premove-notice')).toBeVisible();
+
+    await move(table, table.white, 'e2', 'e4');
+    await expect(square(black.page, 'e5')).toHaveAttribute('data-piece', 'bP');
+    await expect(square(table.white.page, 'e5')).toHaveAttribute('data-piece', 'bP');
+    await expect(black.page.getByTestId('premove-notice')).toHaveCount(0);
+  } finally {
+    await closeTable(table);
+  }
+});
+
+test('jugada anticipada: se cancela con botón derecho o tocando otra casilla', async ({ browser }, info) => {
+  const table = await openTable(browser, info);
+  try {
+    const { black } = table;
+    await square(black.page, 'd7').click();
+    await square(black.page, 'd5').click();
+    await expect(black.page.getByTestId('premove-notice')).toBeVisible();
+    await square(black.page, 'a1').click({ button: 'right' });
+    await expect(black.page.getByTestId('premove-notice')).toHaveCount(0);
+    await expect(square(black.page, 'd5')).not.toHaveAttribute('data-premove', 'true');
+
+    await square(black.page, 'd7').click();
+    await square(black.page, 'd6').click();
+    await expect(black.page.getByTestId('premove-notice')).toBeVisible();
+    await square(black.page, 'h7').click();
+    await expect(black.page.getByTestId('premove-notice')).toHaveCount(0);
+
+    await move(table, table.white, 'e2', 'e4');
+    await expect(square(black.page, 'd5')).not.toHaveAttribute('data-piece', /.+/);
+    await expect(square(black.page, 'd6')).not.toHaveAttribute('data-piece', /.+/);
+  } finally {
+    await closeTable(table);
+  }
+});
+
+test('jugada anticipada: si ya no es legal se descarta sin avisar', async ({ browser }, info) => {
+  const table = await openTable(browser, info);
+  try {
+    const { black } = table;
+    // La dama no puede salir por la diagonal mientras el peón de e7 siga ahí.
+    await square(black.page, 'd8').click();
+    await square(black.page, 'h4').click();
+    await expect(black.page.getByTestId('premove-notice')).toBeVisible();
+
+    await move(table, table.white, 'f2', 'f3');
+    await expect(black.page.getByTestId('premove-notice')).toHaveCount(0);
+    await expect(square(black.page, 'h4')).not.toHaveAttribute('data-piece', /.+/);
+    await expect(square(black.page, 'd8')).toHaveAttribute('data-piece', 'bQ');
+  } finally {
+    await closeTable(table);
+  }
+});
+
 test('una partida inexistente muestra que no se encontró', async ({ page }) => {
   await page.goto('/game/noexiste12345');
   await expect(page.getByRole('heading', { name: 'No encontramos esta partida' })).toBeVisible();

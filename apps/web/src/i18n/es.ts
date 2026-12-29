@@ -183,6 +183,8 @@ export const es = {
   'game.moves.goto': 'Jugada {number}: {move}',
   'game.review.notice': 'Estás viendo una jugada anterior.',
   'game.review.back': 'Volver a la partida',
+  'game.premove.set': 'Jugada anticipada: {from} a {to}. Sale apenas mueva tu rival.',
+  'game.premove.cancel': 'Cancelar jugada anticipada',
   'play.intro': 'Elegí el ritmo y tu color, y mandá el link a quien quieras que juegue.',
   'play.needLogin': 'Para crear una partida tenés que ingresar.',
   'play.needName': 'Para crear una partida primero elegí tu nombre de usuario.',

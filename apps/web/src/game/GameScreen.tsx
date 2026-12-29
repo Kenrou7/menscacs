@@ -1,5 +1,5 @@
-import { Game, type ClientMessage, type Color } from '@menscacs/core';
-import { useMemo, useState } from 'react';
+import type { ClientMessage, Color } from '@menscacs/core';
+import { useState } from 'react';
 import { announceMove } from '../board/announce';
 import { Board } from '../board/Board';
 import type { Orientation } from '../board/geometry';
@@ -16,6 +16,7 @@ import { MoveList } from './MoveList';
 import { viewIndex, type Viewing } from './replay';
 import { errorKey, statusKey } from './status';
 import type { LiveGame, Snapshot } from './useLiveGame';
+import { usePremove } from './usePremove';
 import './game.css';
 
 interface GameScreenProps {
@@ -42,13 +43,15 @@ export function GameScreen({ snapshot, mine, live }: GameScreenProps) {
   const shown = viewing === null ? positions.at(-1) : positions[viewing];
   const fen = viewing === null ? view.fen : (shown?.fen ?? view.fen);
   const shownMove = view.moves[viewIndex(viewing, total) - 1];
-  const legalMoves = useMemo(() => (controls.canMove ? Game.fromFen(view.fen).legalMoves() : []), [controls.canMove, view.fen]);
 
-  function onMove(move: MoveRequest): void {
+  function sendMove(move: MoveRequest): void {
     const message: ClientMessage = { type: 'move', ...move, ...(offerDraw ? { offerDraw: true } : {}) };
     live.send(message);
     setOfferDraw(false);
   }
+
+  const early = usePremove({ view, mine, reviewing, pending: live.pending, controls, sendMove });
+  const onMove = controls.canMove ? sendMove : early.set;
 
   function strip(color: Color) {
     return (
@@ -72,6 +75,14 @@ export function GameScreen({ snapshot, mine, live }: GameScreenProps) {
             {t(errorKey(live.error.code))}
           </p>
         )}
+        {early.premove && (
+          <div className="notice" data-testid="premove-notice">
+            <p>{t('game.premove.set', { from: early.premove.from, to: early.premove.to })}</p>
+            <button type="button" className="button secondary" onClick={early.cancel}>
+              {t('game.premove.cancel')}
+            </button>
+          </div>
+        )}
         {reviewing && (
           <div className="notice" data-testid="review-notice">
             <p>{t('game.review.notice')}</p>
@@ -86,11 +97,13 @@ export function GameScreen({ snapshot, mine, live }: GameScreenProps) {
         <Board
           fen={fen}
           orientation={orientation}
-          legalMoves={legalMoves}
+          legalMoves={early.legalMoves}
           {...(shown?.lastMove ? { lastMove: shown.lastMove } : {})}
           check={viewing === null ? view.isCheck : (shown?.check ?? false)}
-          interactive={controls.canMove && !live.pending}
+          interactive={(controls.canMove && !live.pending) || early.canPremove}
           onMove={onMove}
+          {...(early.premove ? { premove: early.premove } : {})}
+          onCancelPremove={early.cancel}
           announcement={shownMove ? announceMove(shownMove.san, t) : ''}
         />
         {strip(strips.bottom)}
