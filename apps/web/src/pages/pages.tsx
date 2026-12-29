@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import type { MessageKey } from '../i18n';
 import type { RouteName } from '../router/routes';
+import { ChallengePage } from '../challenge/ChallengePage';
 import { GamePage } from '../game/GamePage';
+import { PlayPage } from '../play/PlayPage';
 import { AnalysisBoard } from './AnalysisBoard';
 import { Home } from './Home';
 import { Login } from './Login';
@@ -22,8 +24,8 @@ function placeholder(titleKey: MessageKey): Page {
 /** Qué se muestra en cada ruta. */
 export const PAGES: Record<RouteName, Page> = {
   home: { titleKey: 'app.name', element: <Home /> },
-  play: placeholder('page.play.title'),
-  challenge: placeholder('page.challenge.title'),
+  play: { titleKey: 'page.play.title', element: <PlayPage /> },
+  challenge: { titleKey: 'page.challenge.title', element: <ChallengePage /> },
   game: { titleKey: 'page.game.title', element: <GamePage /> },
   analysis: { titleKey: 'page.analysis.title', element: <AnalysisBoard /> },
   tournaments: placeholder('page.tournaments.title'),

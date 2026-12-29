@@ -75,6 +75,7 @@ Ejemplos con base de 5 min y valores por defecto (son tests obligatorios):
 - Ajedrez estándar. Coordenadas a-h y 1-8 siempre visibles.
 - **Cómo se arman:** link de invitación, desafío a un usuario o lista de partidas abiertas. Color: blancas, negras o al azar.
 - **Registro:** jugadores, jugadas con su tiempo, ritmo, handicap, resultado y motivo. Son públicas por link, también en vivo.
+- **Crear partida** (`/play`): ritmos habituales a un toque (1+0, 2+1, 3+0, 3+2, 5+0, 5+3, 10+0, 10+5, 15+10, 30+0, 30+20) y opción personalizada. La invitación (`/challenge/:id`) muestra ritmo, color y tiempo de cada uno antes de aceptar, y la acepta una sola persona. Sin sesión, el ingreso vuelve a la invitación: `?next=` solo acepta rutas internas.
 - **Abandono:** en cualquier momento, con confirmación.
 - **Tablas por acuerdo:** se ofrecen junto con la propia jugada; la oferta vale hasta que el rival acepte, rechace o mueva.
 - **Tablas por reclamo:** triple repetición y 50 jugadas.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { categoryOf, TimeControlError, validateTimeControl, type TimeControl } from './index';
+import { CLOCK_PRESETS, categoryOf, TimeControlError, validateTimeControl, type TimeControl } from './index';
 
 const clock = (baseMinutes: number, incrementSeconds = 0): TimeControl => ({
   kind: 'clock',
@@ -58,5 +58,13 @@ describe('categoryOf', () => {
 
   it('valida antes de categorizar', () => {
     expect(codeOf(() => categoryOf(clock(0)))).toBe('invalid_base');
+  });
+});
+
+describe('CLOCK_PRESETS', () => {
+  it('todos son ritmos válidos y no se repiten', () => {
+    for (const preset of CLOCK_PRESETS) validateTimeControl({ kind: 'clock', ...preset });
+    const keys = CLOCK_PRESETS.map((p) => `${p.baseMinutes}+${p.incrementSeconds}`);
+    expect(new Set(keys).size).toBe(keys.length);
   });
 });

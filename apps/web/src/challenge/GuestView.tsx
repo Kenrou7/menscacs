@@ -1,0 +1,81 @@
+import { useState } from 'react';
+import { DEFAULT_ELO, type LiveGameView, type SessionInfo } from '@menscacs/core';
+import { Link } from '../components/Link';
+import { joinGame } from '../game/api';
+import { useI18n, type MessageKey } from '../i18n';
+import { navigate } from '../router/navigation';
+import { browserFetch } from '../session/api';
+import { loginPath, onboardingPath } from '../session/returnTo';
+import { SummaryList } from './SummaryList';
+import { summarizeInvite } from './summary';
+
+/** Qué falta para poder aceptar: ingresar, elegir nombre o nada. */
+type Gate = 'login' | 'name' | 'ready';
+
+function gateOf(user: SessionInfo['user']): Gate {
+  if (!user) return 'login';
+  return user.username ? 'ready' : 'name';
+}
+
+/** Vista de quien recibe la invitación: ve ritmo, color y tiempos antes de aceptar. */
+export function GuestView({ view, user }: { view: LiveGameView; user: SessionInfo['user'] }) {
+  const { t } = useI18n();
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<MessageKey | null>(null);
+  const gate = gateOf(user);
+  const guestElo = user?.elo[view.category] ?? DEFAULT_ELO;
+  const summary = summarizeInvite(view, guestElo);
+  if (!summary) return null;
+  const next = `/challenge/${encodeURIComponent(view.id)}`;
+  // Sin cuenta se calcula con el Elo por defecto: si hay handicap, los tiempos pueden cambiar al ingresar.
+  const approximate = user === null && view.handicap !== null;
+
+  async function accept(): Promise<void> {
+    setBusy(true);
+    setFailure(null);
+    const result = await joinGame(browserFetch, view.id);
+    setBusy(false);
+    if (!result.ok) return setFailure(result.error === 'game_full' ? 'challenge.error.game_full' : 'challenge.error.generic');
+    navigate(`/game/${encodeURIComponent(view.id)}`);
+  }
+
+  return (
+    <>
+      <h1>{t('challenge.guest.title')}</h1>
+      <section className="card">
+        <SummaryList
+          label={summary.label}
+          category={summary.category}
+          color={summary.guestColor}
+          handicap={summary.handicap}
+          creator={summary.creator}
+          times={{ you: summary.times.guest, creator: summary.times.creator }}
+        />
+        {approximate && <p className="hint">{t('challenge.summary.eloNote')}</p>}
+        {gate === 'name' && <p>{t('challenge.needName')}</p>}
+        {failure && (
+          <p role="alert" className="error">
+            {t(failure)}
+          </p>
+        )}
+        <div className="actions">
+          {gate === 'login' && (
+            <Link to={loginPath(next)} className="button">
+              {t('challenge.loginToAccept')}
+            </Link>
+          )}
+          {gate === 'name' && (
+            <Link to={onboardingPath(next)} className="button">
+              {t('nav.chooseName')}
+            </Link>
+          )}
+          {gate === 'ready' && (
+            <button type="button" className="button" disabled={busy} onClick={() => void accept()}>
+              {busy ? t('challenge.accepting') : t('challenge.accept')}
+            </button>
+          )}
+        </div>
+      </section>
+    </>
+  );
+}
