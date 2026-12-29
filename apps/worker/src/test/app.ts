@@ -66,8 +66,9 @@ export function createApp(options: AppOptions = {}) {
 export type App = ReturnType<typeof createApp>;
 
 /** Recorre start y callback con Google falso; deja la sesión en el "navegador". */
-export async function loginWithGoogle(app: App): Promise<Response> {
-  const start = await app.call('/api/auth/google/start');
+export async function loginWithGoogle(app: App, next?: string): Promise<Response> {
+  const query = next === undefined ? '' : `?next=${encodeURIComponent(next)}`;
+  const start = await app.call(`/api/auth/google/start${query}`);
   const state = new URL(start.headers.get('location') ?? '').searchParams.get('state') ?? '';
   return app.call(`/api/auth/google/callback?code=codigo-123&state=${state}`);
 }

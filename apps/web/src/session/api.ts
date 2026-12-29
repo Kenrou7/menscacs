@@ -1,24 +1,29 @@
 import type { AuthErrorCode, SessionInfo, SettingsRequest, UsernameRequest } from '@menscacs/core';
 
 export type ApiError = AuthErrorCode | 'unexpected';
-export type ApiResult<T> = { ok: true; value: T } | { ok: false; error: ApiError };
+/** `E` es el conjunto de códigos de error del servidor (siempre incluye `unexpected`). */
+export type ApiResult<T, E extends string = ApiError> = { ok: true; value: T } | { ok: false; error: E };
 
 export type FetchFn = typeof fetch;
 
 /** El `fetch` del navegador, tomado al usarlo (así los tests pueden reemplazarlo). */
 export const browserFetch: FetchFn = (input, init) => fetch(input, init);
 
-async function failure(response: Response): Promise<{ ok: false; error: ApiError }> {
+async function failure<E extends string>(response: Response): Promise<{ ok: false; error: E | 'unexpected' }> {
   try {
     const body = (await response.json()) as { error?: unknown };
-    if (typeof body.error === 'string') return { ok: false, error: body.error as AuthErrorCode };
+    if (typeof body.error === 'string') return { ok: false, error: body.error as E };
   } catch {
     // Cuerpo que no es JSON (por ejemplo una página de error del proxy): error genérico.
   }
   return { ok: false, error: 'unexpected' };
 }
 
-async function request<T>(fetchFn: FetchFn, path: string, init?: RequestInit): Promise<ApiResult<T>> {
+export async function request<T, E extends string = ApiError>(
+  fetchFn: FetchFn,
+  path: string,
+  init?: RequestInit,
+): Promise<ApiResult<T, E | 'unexpected'>> {
   let response: Response;
   try {
     response = await fetchFn(path, init);
@@ -29,8 +34,12 @@ async function request<T>(fetchFn: FetchFn, path: string, init?: RequestInit): P
   return { ok: true, value: (await response.json()) as T };
 }
 
-function post<T>(fetchFn: FetchFn, path: string, body?: unknown): Promise<ApiResult<T>> {
-  return request<T>(fetchFn, path, {
+export function post<T, E extends string = ApiError>(
+  fetchFn: FetchFn,
+  path: string,
+  body?: unknown,
+): Promise<ApiResult<T, E | 'unexpected'>> {
+  return request<T, E>(fetchFn, path, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),

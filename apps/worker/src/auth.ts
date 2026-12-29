@@ -1,5 +1,6 @@
 import {
   parseTestLoginRequest,
+  safeReturnPath,
   parseUsernameRequest,
   validateUsername,
   type SessionInfo,
@@ -39,27 +40,37 @@ async function googleStart(request: Request, env: Env): Promise<Response> {
     state,
     codeChallenge: await pkceChallenge(verifier),
   });
-  const cookie = serializeCookie(OAUTH_COOKIE, `${state}.${verifier}`, {
+  // Tercer componente opcional: a dónde volver al terminar (solo rutas internas, ver safeReturnPath).
+  const next = safeReturnPath(new URL(request.url).searchParams.get('next'));
+  const value = next === null ? `${state}.${verifier}` : `${state}.${verifier}.${encodeURIComponent(next)}`;
+  const cookie = serializeCookie(OAUTH_COOKIE, value, {
     maxAge: OAUTH_TTL_SECONDS,
     path: OAUTH_PATH,
   });
   return redirect(location, [cookie]);
 }
 
-/** Devuelve el verifier si la cookie y el `state` de la query coinciden. */
-function verifyState(request: Request, queryState: string | null): string | null {
+/** Devuelve el verifier (y la ruta de retorno, re-validada) si la cookie y el `state` de la query coinciden. */
+function verifyState(request: Request, queryState: string | null): { verifier: string; next: string | null } | null {
   const stored = parseCookies(request.headers.get('cookie'))[OAUTH_COOKIE];
-  const [state, verifier] = (stored ?? '').split('.');
+  const [state, verifier, ...rest] = (stored ?? '').split('.');
   if (!state || !verifier || !queryState || !timingSafeEqual(state, queryState)) return null;
-  return verifier;
+  let next: string | null = null;
+  try {
+    next = rest.length > 0 ? safeReturnPath(decodeURIComponent(rest.join('.'))) : null;
+  } catch {
+    // Valor mal codificado: se ignora y se vuelve al inicio.
+  }
+  return { verifier, next };
 }
 
 async function googleCallback(request: Request, env: Env, deps: Deps): Promise<Response> {
   const failure = (reason: string): Response => redirect(`/login?error=${reason}`, [clearOauthCookie()]);
   if (!googleEnabled(env) || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return failure('failed');
   const query = new URL(request.url).searchParams;
-  const verifier = verifyState(request, query.get('state'));
-  if (!verifier) return failure('state');
+  const verified = verifyState(request, query.get('state'));
+  if (!verified) return failure('state');
+  const { verifier, next } = verified;
   if (query.get('error')) return failure('denied');
   const code = query.get('code');
   if (!code) return failure('failed');
@@ -81,7 +92,8 @@ async function googleCallback(request: Request, env: Env, deps: Deps): Promise<R
   }
   const token = await createSession(env.DB, userId, deps.now());
   const user = await userForToken(env.DB, token, deps.now());
-  return redirect(user?.username ? '/' : '/onboarding', [clearOauthCookie(), sessionCookie(token)]);
+  const onboarding = next ? `/onboarding?next=${encodeURIComponent(next)}` : '/onboarding';
+  return redirect(user?.username ? (next ?? '/') : onboarding, [clearOauthCookie(), sessionCookie(token)]);
 }
 
 async function me(request: Request, env: Env, deps: Deps): Promise<Response> {
