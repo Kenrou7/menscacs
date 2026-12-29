@@ -18,3 +18,26 @@ export type { SwissStateArgs } from './swiss-state';
 export { computeStandings } from './standings';
 export type { StandingRow, StandingsInput } from './standings';
 export { resultScore } from './scoring';
+export {
+  isValidRounds,
+  maxSwissRounds,
+  parseCreateTournamentRequest,
+  parseRemovePlayerRequest,
+  parseRoundsRequest,
+  parseTournamentName,
+  roundsLimits,
+  ROUND_ROBIN_CYCLES_LIMITS,
+  SWISS_ROUNDS_LIMITS,
+  suggestedSwissRounds,
+  TOURNAMENT_BREAK_LIMITS,
+  TOURNAMENT_LIST_LIMIT,
+  TOURNAMENT_NAME_LIMITS,
+} from './config';
+export type { CreateTournamentRequest, RemovePlayerRequest, RoundsRequest, TournamentParse } from './config';
+export type {
+  TournamentApiErrorCode,
+  TournamentPlayerView,
+  TournamentStatus,
+  TournamentSummary,
+  TournamentView,
+} from './view';
