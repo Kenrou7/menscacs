@@ -61,3 +61,29 @@ function walk(tree: VariationTree, startId: string, startPly: number, numberFirs
 export function treeLines(tree: VariationTree): LineItem[] {
   return walk(tree, ROOT_ID, 0, true);
 }
+
+/** Fila de la línea principal en columnas; un lado vacío se pinta "…" (la fila se cortó por un bloque de ramas). */
+export type MainRow =
+  | { kind: 'row'; number: number; white?: MoveToken; black?: MoveToken }
+  | { kind: 'branches'; lines: LineItem[][] };
+
+/** Agrupa la línea principal en filas número · blancas · negras; las ramas van como bloque entre filas. */
+export function mainRows(items: readonly LineItem[]): MainRow[] {
+  const rows: MainRow[] = [];
+  let open: Extract<MainRow, { kind: 'row' }> | null = null;
+  for (const item of items) {
+    if (item.kind === 'branches') {
+      rows.push({ kind: 'branches', lines: item.lines });
+      open = null;
+      continue;
+    }
+    const move = item.move;
+    if (move.color === 'white' || !open || open.number !== move.moveNumber) {
+      open = { kind: 'row', number: move.moveNumber };
+      rows.push(open);
+    }
+    open[move.color] = move;
+    if (move.color === 'black') open = null;
+  }
+  return rows;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { treeLines, type LineItem } from './lines';
+import { mainRows, treeLines, type LineItem, type MainRow } from './lines';
 import { playMove, ROOT_ID, treeFromGame } from './tree';
 
 /** Texto plano de la lista: "1. e4 e5 (1… c5 2. Nf3) 2. Nf3". */
@@ -60,5 +60,43 @@ describe('treeLines', () => {
     const snapshot = JSON.stringify(tree);
     treeLines(tree);
     expect(JSON.stringify(tree)).toBe(snapshot);
+  });
+});
+
+/** Texto plano de las filas: "1. e4 e5 | 2. Nf3 …" con "…" en el lado vacío y "[2]" por cada bloque de ramas. */
+function renderRows(rows: MainRow[]): string {
+  return rows
+    .map((row) =>
+      row.kind === 'branches' ? `[${row.lines.length}]` : `${row.number}. ${row.white?.san ?? '…'} ${row.black?.san ?? '…'}`,
+    )
+    .join(' | ');
+}
+
+describe('mainRows', () => {
+  it('agrupa la partida de a dos jugadas por fila, con la última fila a medias', () => {
+    expect(renderRows(mainRows(treeLines(game())))).toBe('1. e4 e5 | 2. Nf3 …');
+  });
+
+  it('una rama tras la jugada de blancas corta la fila y las negras siguen en otra', () => {
+    const { tree } = playMove(game(), ROOT_ID, 'd4');
+    expect(renderRows(mainRows(treeLines(tree)))).toBe('1. e4 … | [1] | 1. … e5 | 2. Nf3 …');
+  });
+
+  it('una rama tras la jugada de negras va entre filas sin cortar ninguna', () => {
+    const first = playMove(game(), 'n1', 'c5');
+    const { tree } = playMove(first.tree, 'n1', 'e6');
+    expect(renderRows(mainRows(treeLines(tree)))).toBe('1. e4 e5 | [2] | 2. Nf3 …');
+  });
+
+  it('deja las ramas anidadas dentro del bloque, sin aplanarlas', () => {
+    const first = playMove(game(), 'n1', 'c5');
+    const second = playMove(first.tree, first.id, 'Nf3');
+    const { tree } = playMove(second.tree, first.id, 'Nc3');
+    const block = mainRows(treeLines(tree))[1];
+    expect(block?.kind === 'branches' && render(block.lines[0] ?? [])).toBe('1… c5 2. Nf3 (2. Nc3)');
+  });
+
+  it('sin jugadas no hay filas', () => {
+    expect(mainRows([])).toEqual([]);
   });
 });

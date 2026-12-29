@@ -53,6 +53,14 @@ test('se revisa una partida terminada: jugadas, tiempos, resultado y PGN', async
   await expect(page.getByTestId('analysis-result')).toHaveText('Ganan las blancas por jaque mate');
   await expect(page.getByTestId('analysis-rhythm')).toContainText('5+0');
   await expect(page.getByTestId('move-time')).toHaveCount(7);
+  // Una fila por número de jugada: blancas a la izquierda y negras a la derecha.
+  await expect(page.locator('.var-row:not(.var-head)')).toHaveCount(4);
+  const [whiteBox, blackBox] = await Promise.all([
+    page.locator('[data-ply="3"]').boundingBox(),
+    page.locator('[data-ply="4"]').boundingBox(),
+  ]);
+  expect(Math.abs((whiteBox?.y ?? 0) - (blackBox?.y ?? 1))).toBeLessThan(2);
+  expect(blackBox?.x ?? 0).toBeGreaterThan(whiteBox?.x ?? 0);
   // Quien jugó con blancas ve las blancas abajo, y arranca en la posición final.
   await expect(square(page, 'f7')).toHaveAttribute('data-piece', 'wQ');
   await expect(page.getByTestId('clock-white')).toBeVisible();
