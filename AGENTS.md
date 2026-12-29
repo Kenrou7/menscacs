@@ -22,6 +22,7 @@ Plataforma sencilla de ajedrez online, al estilo de chess.com o lichess: partida
 - **D1:** usuarios, sesiones, índice e historial de partidas, torneos y análisis guardados. Entornos separados para dev y producción.
 - **El servidor manda:** valida cada jugada, lleva el reloj y decide el resultado. El cliente solo anticipa lo visual.
 - Reglas con `chess.js`. El tablero, con `react-chessboard` o propio. No sumar dependencias GPL (como chessground) sin preguntar.
+- Piezas: juego Cburnett de Wikimedia Commons en `apps/web/public/pieces/`, usado bajo BSD 3-clause; el aviso va en `LICENSE.md` de esa carpeta y en cada SVG.
 - Apuntar al plan gratis de Cloudflare: evitar polling y escrituras a D1 por jugada. Todo costo nuevo es pregunta.
 
 ## Cuentas

@@ -14,6 +14,7 @@ async function play(page: Page, from: string, to: string): Promise<void> {
 }
 
 async function drag(page: Page, from: string, to: string): Promise<void> {
+  await square(page, from).scrollIntoViewIfNeeded();
   const a = await square(page, from).boundingBox();
   const b = await square(page, to).boundingBox();
   if (!a || !b) throw new Error('Casilla fuera de pantalla');
@@ -50,6 +51,17 @@ test('las franjas muestran Negras arriba y Blancas abajo, sin Elo, y se intercam
 
   await page.getByRole('button', { name: 'Girar tablero' }).click();
   await expect(strips).toHaveText(['Blancas', 'Negras']);
+});
+
+test('las piezas son los SVG servidos por la app y cargan', async ({ page }) => {
+  await page.goto('/game/x/analysis');
+  const pieces = page.locator('.board-piece img.piece');
+  await expect(pieces).toHaveCount(32);
+  await expect(square(page, 'e1').locator('img')).toHaveAttribute('src', '/pieces/wK.svg');
+  await expect(square(page, 'g8').locator('img')).toHaveAttribute('src', '/pieces/bN.svg');
+  const loaded = () =>
+    pieces.evaluateAll((imgs) => imgs.filter((img) => (img as HTMLImageElement).naturalWidth > 0).length);
+  await expect.poll(loaded).toBe(32);
 });
 
 test('el tablero cuadrado cabe en el ancho disponible y bloquea el desplazamiento táctil', async ({ page }, info) => {
@@ -92,6 +104,8 @@ test('tocar la pieza seleccionada la deselecciona', async ({ page }) => {
 
 test('mover arrastrando no desplaza la página', async ({ page }) => {
   await page.goto('/game/x/analysis');
+  // Con las franjas, en 1280×800 la fila 1 queda debajo del borde: primero se lleva el tablero a la vista.
+  await board(page).scrollIntoViewIfNeeded();
   const before = await page.evaluate(() => window.scrollY);
   await drag(page, 'g1', 'f3');
   await expect(square(page, 'f3')).toHaveAttribute('data-piece', 'wN');

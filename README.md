@@ -21,3 +21,7 @@ Para trabajar en local, en dos terminales:
 npm run dev -w @menscacs/worker   # API en http://localhost:8787
 npm run dev -w @menscacs/web      # web en http://localhost:5173 (proxy de /api al worker)
 ```
+
+## Créditos
+
+Piezas de ajedrez: juego "Cburnett" de Colin M.L. Burnett (Wikimedia Commons), bajo licencia BSD 3-clause. Ver `apps/web/public/pieces/LICENSE.md`.
