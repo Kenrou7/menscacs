@@ -96,6 +96,9 @@ Ejemplos con base de 5 min y valores por defecto (son tests obligatorios):
 
 - Lista de jugadas con figuras (♘f3), clic para ir a cualquiera, → siguiente, ← anterior, inicio y fin. En celular, botones y gesto horizontal. El PGN usa siempre la notación estándar en inglés.
 - **Variantes en árbol:** mover algo distinto crea una rama sin borrar la original. Hay ramas dentro de ramas, se salta entre todas desde la lista y ←/→ recorren la rama actual. Repetir una jugada que ya existe entra en su rama, no la duplica.
+- **Relojes en variantes** *(supuesto)*: dentro de una variante no se muestran los relojes; solo existen en las jugadas de la partida.
+- **Borrar variante** *(supuesto)*: borra desde la primera jugada de la rama a la que pertenece la jugada actual (con todo lo que cuelga) y vuelve a la jugada de la que salía. En la partida real no hace nada.
+- **Recorrido con ←/→** *(supuesto)*: siguen la línea en la que se está; si se retrocede más allá de un cruce, → vuelve por la misma rama y no por la partida.
 - **Se guardan:** cada usuario con cuenta conserva su árbol por partida, privado, como un solo documento, agrupando los cambios antes de guardar y con tope de tamaño. Sin cuenta, dura lo que dura la página.
 - **Partida con reloj en curso:** nadie puede analizarla (ni jugadores ni espectadores). Solo se repasan las jugadas ya hechas. El botón de análisis aparece recién al terminar la partida.
 - **Partida por correspondencia en curso:** se puede abrir aparte un tablero de análisis. Nada de lo que se mueva ahí se envía a la partida.

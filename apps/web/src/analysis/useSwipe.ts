@@ -1,13 +1,12 @@
 import type { PointerEvent } from 'react';
 import { useRef } from 'react';
-import { applyIntent, type Viewing } from '../game/replay';
 import { swipeIntent } from './swipe';
 
 /**
  * Gesto horizontal con el dedo o el lápiz sobre el tablero: izquierda avanza, derecha retrocede.
  * El mouse queda afuera: ahí se usan los botones y el teclado. Devuelve los eventos para el contenedor.
  */
-export function useSwipe(viewing: Viewing, total: number, onViewing: (viewing: Viewing) => void) {
+export function useSwipe(onIntent: (intent: 'prev' | 'next') => void) {
   const start = useRef<{ id: number; x: number; y: number } | null>(null);
 
   return {
@@ -20,7 +19,7 @@ export function useSwipe(viewing: Viewing, total: number, onViewing: (viewing: V
       start.current = null;
       if (!from || from.id !== event.pointerId) return;
       const intent = swipeIntent(event.clientX - from.x, event.clientY - from.y);
-      if (intent) onViewing(applyIntent(intent, viewing, total));
+      if (intent) onIntent(intent);
     },
     onPointerCancel(): void {
       start.current = null;

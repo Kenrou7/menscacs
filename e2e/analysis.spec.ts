@@ -114,6 +114,75 @@ test('se revisa una partida terminada: jugadas, tiempos, resultado y PGN', async
   for (const seat of [white, black, guest]) await seat.context.close();
 });
 
+test('en la revisión se prueban variantes sin tocar la partida', async ({ browser }, info) => {
+  const white = await newSeat(browser, info, 'blancas');
+  const black = await newSeat(browser, info, 'negras');
+  const id = await newGame(white, black);
+  await white.page.goto(`/game/${id}`);
+  await black.page.goto(`/game/${id}`);
+  await play(white, black, 'e2', 'e4');
+  await play(black, white, 'e7', 'e5');
+  await play(white, black, 'g1', 'f3');
+  await play(black, white, 'b8', 'c6');
+  await white.page.getByRole('button', { name: 'Abandonar' }).click();
+  await white.page.getByRole('dialog').getByRole('button', { name: 'Sí, abandonar' }).click();
+  await white.page.goto(`/game/${id}/analysis`);
+  const page = white.page;
+
+  const gameMoves = page.locator('[data-ply]');
+  const variationMoves = page.locator('[data-variation="true"]');
+  const piece = (name: string) => square(page, name);
+  /** Mueve en el tablero de análisis y devuelve el foco a la jugada actual, para que las flechas vuelvan a andar. */
+  async function tryMove(from: string, to: string): Promise<void> {
+    await piece(from).click();
+    await piece(to).click();
+    await page.locator('[aria-current="true"]').click();
+  }
+
+  await expect(gameMoves).toHaveCount(4);
+
+  // Una jugada distinta de la partida crea una rama y deja la original.
+  await page.locator('[data-ply="2"]').click();
+  await tryMove('d2', 'd4');
+  await expect(piece('d4')).toHaveAttribute('data-piece', 'wP');
+  await expect(variationMoves).toHaveCount(1);
+  await expect(gameMoves).toHaveCount(4);
+  // En una variante no se muestran los relojes.
+  await expect(page.getByTestId('clock-white')).toHaveCount(0);
+
+  // Rama dentro de la rama: se juega d5, se vuelve y se juega exd4.
+  await tryMove('d7', 'd5');
+  await expect(variationMoves).toHaveCount(2);
+  await page.keyboard.press('ArrowLeft');
+  await tryMove('e5', 'd4');
+  await expect(variationMoves).toHaveCount(3);
+  await expect(piece('d4')).toHaveAttribute('data-piece', 'bP');
+
+  // Retroceder más allá del cruce y avanzar vuelve por la misma variante.
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await expect(piece('d4')).not.toHaveAttribute('data-piece', /.+/);
+  await page.keyboard.press('ArrowRight');
+  await expect(piece('d4')).toHaveAttribute('data-piece', 'wP');
+  await page.keyboard.press('ArrowRight');
+  await expect(piece('d4')).toHaveAttribute('data-piece', 'bP');
+
+  // Repetir una jugada que ya existe entra en su rama y no la duplica.
+  await page.locator('[data-ply="2"]').click();
+  await tryMove('d2', 'd4');
+  await expect(variationMoves).toHaveCount(3);
+  await expect(piece('d4')).toHaveAttribute('data-piece', 'wP');
+
+  // Borrar la variante vuelve a la partida.
+  await page.getByRole('button', { name: 'Borrar variante' }).click();
+  await expect(variationMoves).toHaveCount(0);
+  await expect(gameMoves).toHaveCount(4);
+  await expect(piece('d2')).toHaveAttribute('data-piece', 'wP');
+  await expect(piece('e5')).toHaveAttribute('data-piece', 'bP');
+  await expect(page.getByRole('button', { name: 'Borrar variante' })).toHaveCount(0);
+  for (const seat of [white, black]) await seat.context.close();
+});
+
 test('con las negras el tablero de la revisión arranca desde su lado', async ({ browser }, info) => {
   const white = await newSeat(browser, info, 'blancas');
   const black = await newSeat(browser, info, 'negras');
