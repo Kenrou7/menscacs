@@ -5,3 +5,4 @@ export * from './analysis';
 export * from './game';
 export * from './clock';
 export * from './live';
+export * from './players';

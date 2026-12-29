@@ -33,6 +33,7 @@ Plataforma sencilla de ajedrez online, al estilo de chess.com o lichess: partida
 - Ruta de retorno de Google: `/api/auth/google/callback`, en producción, en dev y en local (`http://localhost:5173`). Solo se piden los permisos `openid`, `email` y `profile`. Credenciales en los secrets `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`.
 - Ingreso de prueba sin Google solo en local y CI. En dev y producción no puede existir: la ruta `POST /api/auth/test-login` solo responde con `APP_ENV=local` (lo fija `wrangler dev --var`, nunca `wrangler.toml`) y un test lo controla.
 - **Sesión:** cookie `menscacs_session` HttpOnly, Secure y SameSite=Lax, por 30 días; en D1 solo queda el hash del token y cerrar sesión borra la fila. El ingreso usa `state` y PKCE (S256). Las respuestas de la API nunca incluyen el mail.
+- **Perfil** (`/player/:username`) *(supuesto)*: público, con el Elo declarado y el historial de partidas de la más reciente a la más vieja, de a 20 por página, con las anuladas incluidas y filtros por resultado (desde el punto de vista del jugador) y por categoría.
 - **Elo declarado:** opcional, uno por categoría, entre 100 y 3500; se confía en el usuario. Sin cargar vale **1200**. Se edita en la configuración, donde también se puede borrar un Elo cargado (vuelve a 1200). No cambia con los resultados.
 
 ## Ritmos de juego

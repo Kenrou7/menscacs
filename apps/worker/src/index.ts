@@ -7,6 +7,7 @@ import { handleGames } from './games';
 import { json } from './http';
 import { Lobby } from './lobby/lobby';
 import { handleLobby } from './lobby/routes';
+import { handlePlayers } from './players';
 
 export type { Env };
 export { GameRoom, Lobby };
@@ -63,6 +64,10 @@ export async function handleRequest(request: Request, env: Env, deps: Deps = def
   }
   if (pathname === '/api/games' || pathname.startsWith('/api/games/')) {
     const response = await handleGames(request, env, deps);
+    if (response) return response;
+  }
+  if (pathname.startsWith('/api/players/')) {
+    const response = await handlePlayers(request, env);
     if (response) return response;
   }
   if (pathname === '/api/lobby/ws') {

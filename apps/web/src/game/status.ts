@@ -1,4 +1,4 @@
-import type { Color, DrawClaimReason, LiveErrorCode, LiveGameView, ResultReason } from '@menscacs/core';
+import type { Color, DrawClaimReason, GameResult, LiveErrorCode, LiveGameView, ResultReason } from '@menscacs/core';
 import type { MessageKey } from '../i18n';
 
 /** Motivos que dan un ganador: una clave por color para no armar frases pegando pedazos. */
@@ -19,14 +19,18 @@ const DRAWS: Partial<Record<ResultReason, MessageKey>> = {
   timeout_vs_insufficient_material: 'game.result.timeout_vs_insufficient_material',
 };
 
-/** Texto del final de la partida; `null` mientras sigue. */
-export function resultKey(view: LiveGameView): MessageKey | null {
-  if (view.status === 'aborted') return 'game.result.aborted';
-  if (view.status !== 'finished') return null;
-  const { result } = view;
+/** Texto del final de una partida terminada o anulada, con su resultado. */
+export function endedKey(status: 'finished' | 'aborted', result: GameResult | null): MessageKey {
+  if (status === 'aborted') return 'game.result.aborted';
   if (!result) return 'game.result.unknown';
   if (result.winner) return WINS[result.reason]?.[result.winner] ?? 'game.result.unknown';
   return DRAWS[result.reason] ?? 'game.result.unknown';
+}
+
+/** Texto del final de la partida; `null` mientras sigue. */
+export function resultKey(view: LiveGameView): MessageKey | null {
+  if (view.status !== 'aborted' && view.status !== 'finished') return null;
+  return endedKey(view.status, view.result);
 }
 
 /** Línea de estado mientras se juega: espera, de quién es el turno o si te toca. */

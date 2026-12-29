@@ -1,0 +1,36 @@
+import type { PlayerGameEntry } from '@menscacs/core';
+import { Link } from '../components/Link';
+import { useI18n } from '../i18n';
+import { clockLabel } from '../play/form';
+import { formatEndedAt, outcomeKey, reasonKey } from './history';
+
+/** Una partida del historial, vista desde el jugador del perfil. Nada depende solo del color. */
+export function GameRow({ entry }: { entry: PlayerGameEntry }) {
+  const { t, locale } = useI18n();
+  const outcome = t(outcomeKey(entry.outcome));
+  const opponent = entry.opponent.username;
+  return (
+    <li className="history-game" data-testid="player-game" data-outcome={entry.outcome}>
+      <div className="history-game-info">
+        <p className="history-game-result">
+          <strong>{outcome}</strong> · {t(reasonKey(entry))}
+        </p>
+        <p>
+          {t('player.game.versus')} <Link to={`/player/${encodeURIComponent(opponent)}`}>{opponent}</Link>{' '}
+          {t('player.game.opponentElo', { elo: entry.opponent.elo })} · {t(entry.color === 'white' ? 'player.game.white' : 'player.game.black')}
+        </p>
+        <p className="hint">
+          {clockLabel(entry.timeControl)} · {t(`category.${entry.category}`)} · {t('player.game.moves', { count: entry.moveCount })} ·{' '}
+          {formatEndedAt(entry.endedAt, locale)}
+        </p>
+      </div>
+      <Link
+        to={`/game/${encodeURIComponent(entry.id)}`}
+        className="button secondary"
+        aria-label={t('player.game.viewAria', { opponent, outcome })}
+      >
+        {t('player.game.view')}
+      </Link>
+    </li>
+  );
+}
