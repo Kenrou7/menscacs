@@ -83,6 +83,15 @@ describe('GameRoom: crear y unirse', () => {
     expect(await t.join('u3', 'cris')).toEqual({ ok: false, error: 'game_full' });
   });
 
+  it('dos usuarios que se unen a la vez: uno entra y el otro recibe game_full', async () => {
+    const t = setup();
+    await t.create();
+    const results = await Promise.all([t.join('u2', 'beto'), t.join('u3', 'cris')]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(results.filter((r) => !r.ok)).toEqual([{ ok: false, error: 'game_full' }]);
+    expect(t.stored().players.black?.userId).toBe(results[0]?.ok ? 'u2' : 'u3');
+  });
+
   it('al unirse se avisa al creador que está esperando conectado', async () => {
     const t = setup();
     await t.create();

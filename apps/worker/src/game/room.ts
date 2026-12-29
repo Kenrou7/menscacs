@@ -98,7 +98,16 @@ export class GameRoom {
     return json({ ok: true, game: viewOf(state, now) });
   }
 
-  private async join(body: JoinBody): Promise<Response> {
+  /** Los ingresos se atienden de a uno: solo uno puede ocupar el lugar libre, aunque lleguen a la vez. */
+  private joining: Promise<unknown> = Promise.resolve();
+
+  private join(body: JoinBody): Promise<Response> {
+    const turn = this.joining.then(() => this.joinNow(body));
+    this.joining = turn.catch(() => undefined);
+    return turn;
+  }
+
+  private async joinNow(body: JoinBody): Promise<Response> {
     const first = await this.load();
     if (!first) return fail('not_found');
     const ids = [body.userId, first.players.white?.userId ?? first.players.black?.userId ?? ''];
