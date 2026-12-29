@@ -43,6 +43,7 @@ function view(overrides: Partial<LiveGameView> = {}): LiveGameView {
     claimableDraw: null,
     result: { winner: 'white', reason: 'checkmate' },
     endedAt: ENDED,
+    tournament: null,
     ...overrides,
   };
 }

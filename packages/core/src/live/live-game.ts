@@ -144,7 +144,8 @@ export function settle(state: LiveGameState, now: number): { state: LiveGameStat
   if (state.status !== 'started') return { state, changed: false };
   if (state.correspondence) return settleCorrespondence(state, state.correspondence, now);
   if (!state.clock) return { state, changed: false };
-  if (state.moves.length === 0) {
+  // En una partida de torneo el reloj de blancas ya corre antes de la primera jugada: ahí no se anula.
+  if (state.moves.length === 0 && state.clock.running === null) {
     const deadline = state.firstMoveDeadline;
     if (deadline === null || now < deadline) return { state, changed: false };
     return {
@@ -195,8 +196,9 @@ function advanceTiming(
     return { patch: { clock: null, correspondence: moveCorrespondence(plan, now) }, clockMs: left };
   }
   if (!state.clock) throw new Error('applyMove: la partida empezada no tiene reloj');
-  // La primera jugada de blancas va sin reloj; el de negras corre desde que se hace.
-  const clock = state.moves.length === 0 ? startClock(state.clock, 'black', now) : pressClock(state.clock, now);
+  // En una partida suelta la primera jugada de blancas va sin reloj y el de negras corre desde que se hace;
+  // en una de torneo el reloj de blancas ya corría.
+  const clock = state.clock.running === null ? startClock(state.clock, 'black', now) : pressClock(state.clock, now);
   return { patch: { clock }, clockMs: clock.remainingMs[color] };
 }
 

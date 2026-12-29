@@ -5,7 +5,7 @@ export type TournamentApiError = TournamentApiErrorCode | 'unexpected';
 type Result<T> = Promise<ApiResult<T, TournamentApiError>>;
 
 /** Acciones sobre un torneo que ya existe; todas devuelven el torneo actualizado. */
-export type TournamentAction = 'join' | 'leave' | 'close' | 'open' | 'remove' | 'rounds' | 'start';
+export type TournamentAction = 'join' | 'leave' | 'close' | 'open' | 'remove' | 'rounds' | 'start' | 'withdraw';
 
 export const fetchTournaments = (fetchFn: FetchFn): Result<{ ok: true; tournaments: TournamentSummary[] }> =>
   request<{ ok: true; tournaments: TournamentSummary[] }, TournamentApiErrorCode>(fetchFn, '/api/tournaments');

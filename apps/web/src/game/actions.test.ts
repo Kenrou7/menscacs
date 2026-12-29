@@ -24,6 +24,7 @@ function view(overrides: Partial<LiveGameView> = {}): LiveGameView {
     claimableDraw: null,
     result: null,
     endedAt: null,
+    tournament: null,
     ...overrides,
   };
 }
@@ -93,6 +94,10 @@ describe('revancha', () => {
     for (const status of ['waiting', 'started', 'declined'] as const) {
       expect(canRematch(view({ status }), 'black')).toBe(false);
     }
+  });
+
+  it('las partidas de torneo no tienen revancha', () => {
+    expect(canRematch(view({ status: 'finished', tournament: { id: 't', round: 2 } }), 'white')).toBe(false);
   });
 
   it('lleva a esperar o aceptar el desafío, o a jugar si ya empezó', () => {

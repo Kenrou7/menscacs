@@ -9,6 +9,7 @@ import { stripColors } from '../board/strip';
 import { Link } from '../components/Link';
 import { useI18n } from '../i18n';
 import { SoundToggle } from '../sound/SoundToggle';
+import { GameBanner } from '../tournament/GameBanner';
 import { GameSounds } from '../sound/GameSounds';
 import { canAnalyze, canRematch, controlsFor, isOngoingCorrespondence } from './actions';
 import { ConnectionBanner } from './ConnectionBanner';
@@ -91,6 +92,7 @@ export function GameScreen({ snapshot, mine, live }: GameScreenProps) {
             {t('game.spectator.notice')}
           </p>
         )}
+        <GameBanner view={view} isPlayer={mine !== null} />
         <FirstMoveNotice snapshot={snapshot} />
         <ConnectionBanner status={live.status} restored={live.restored} />
         {live.error && (

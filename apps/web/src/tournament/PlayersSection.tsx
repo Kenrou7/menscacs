@@ -20,7 +20,7 @@ export function PlayersSection({ tournament, onRemove, busy }: PlayersSectionPro
     <section className="card" aria-labelledby="tournament-players-title">
       <h2 id="tournament-players-title">{t('tournament.players.title')}</h2>
       <p className="hint">
-        {status === 'started'
+        {status === 'started' || status === 'finished'
           ? t('tournament.players.helpStarted')
           : t('tournament.players.help', { category: t(`category.${category}`) })}
       </p>

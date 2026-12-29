@@ -72,6 +72,58 @@
   padding: 0.25rem 0.75rem;
 }
 
+.tournament-countdown {
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tournament-games {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tournament-game {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.tournament-game:first-child {
+  border-top: 0;
+}
+
+.tournament-result {
+  font-variant-numeric: tabular-nums;
+}
+
+/* En celular la tabla se desplaza sola en horizontal en vez de ensanchar la página. */
+.table-scroll {
+  overflow-x: auto;
+}
+
+.tournament-standings {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.tournament-standings th,
+.tournament-standings td {
+  padding: 0.375rem 0.5rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.tournament-standings thead th {
+  white-space: nowrap;
+}
+
 @media (max-width: 420px) {
   .tournament-item-state {
     align-items: flex-start;

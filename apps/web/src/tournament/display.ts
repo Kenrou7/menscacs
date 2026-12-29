@@ -25,7 +25,8 @@ export interface TournamentActions {
 /** Qué acciones mostrar según el estado del torneo, la sesión y si es el organizador (el servidor lo vuelve a verificar). */
 export function availableActions(tournament: TournamentView, viewer: Viewer): TournamentActions {
   const { status, viewer: who, players, system } = tournament;
-  const editable = status !== 'started';
+  // Empezado o terminado, la inscripción y la configuración quedan fijas.
+  const editable = status === 'registration' || status === 'closed';
   const organizer = who.isOrganizer && viewer === 'member';
   const canStart = organizer && editable;
   return {
@@ -41,6 +42,9 @@ export function availableActions(tournament: TournamentView, viewer: Viewer): To
     startBlocked: canStart && players.length < MIN_PLAYERS_TO_START,
   };
 }
+
+/** El torneo ya tiene vista en vivo (empezó o terminó). */
+export const hasStarted = (status: TournamentView['status']): boolean => status === 'started' || status === 'finished';
 
 /** Rondas sugeridas y máximas de suizo para la cantidad actual de inscriptos. */
 export function swissAdvice(playerCount: number): { suggested: number; max: number } {

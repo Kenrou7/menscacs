@@ -19,9 +19,12 @@ export const isOngoingCorrespondence = (view: LiveGameView): boolean =>
  */
 export const canAnalyze = (view: LiveGameView): boolean => view.status === 'finished' || isOngoingCorrespondence(view);
 
-/** La revancha se ofrece a quien jugó, al terminar o anularse la partida (el servidor lo vuelve a validar). */
+/**
+ * La revancha se ofrece a quien jugó, al terminar o anularse la partida (el servidor lo vuelve a validar).
+ * Las partidas de torneo no tienen: las arma el torneo.
+ */
 export const canRematch = (view: LiveGameView, mine: Color | null): boolean =>
-  mine !== null && (view.status === 'finished' || view.status === 'aborted');
+  mine !== null && view.tournament === null && (view.status === 'finished' || view.status === 'aborted');
 
 /**
  * A dónde ir con la partida de revancha: a esperar o aceptar el desafío (`/challenge/:id`,

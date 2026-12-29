@@ -26,6 +26,7 @@ function view(status: LiveStatus, sans: string[]): LiveGameView {
     claimableDraw: null,
     result: null,
     endedAt: null,
+    tournament: null,
   };
 }
 

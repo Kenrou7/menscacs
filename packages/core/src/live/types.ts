@@ -57,6 +57,11 @@ export interface LiveInvitee {
   username: string;
 }
 
+export interface LiveTournamentRef {
+  id: string;
+  round: number;
+}
+
 export interface LiveMove {
   san: string;
   uci: string;
@@ -92,6 +97,8 @@ export interface LiveGameState {
   endedAt: number | null;
   /** Ya quedó registrada en D1. */
   recorded: boolean;
+  /** Torneo y ronda a los que pertenece: sin revancha ni anulación por primera jugada. Ausente = null. */
+  tournament?: LiveTournamentRef | null;
   /** Partida de revancha ya armada (la de cualquiera de los dos). Ausente = null. */
   rematch?: string | null;
 }
@@ -135,4 +142,6 @@ export interface LiveGameView {
   claimableDraw: DrawClaimReason | null;
   result: GameResult | null;
   endedAt: number | null;
+  /** Torneo al que pertenece; null si es una partida suelta. */
+  tournament: LiveTournamentRef | null;
 }

@@ -5,6 +5,7 @@ import { jsonNoStore } from '../http';
 import { readJson, sameOrigin } from '../request';
 import { sessionUser } from '../sessions';
 import { isActionName, runAction, type ActionName } from './actions';
+import { connectTournament } from './connect';
 import { fail } from './fail';
 import { respondView, viewerOf } from './respond';
 import { findTournament, insertTournament, listTournaments } from './store';
@@ -58,5 +59,6 @@ export async function handleTournaments(request: Request, env: Env, deps: Deps):
   }
   if (!TOURNAMENT_ID.test(id)) return fail('not_found');
   if (action === undefined) return get ? respondView(env, id, await viewerOf(request, env, deps)) : null;
+  if (action === 'ws') return get ? connectTournament(id, request, env, deps) : null;
   return post && isActionName(action) ? act(id, action, request, env, deps) : null;
 }

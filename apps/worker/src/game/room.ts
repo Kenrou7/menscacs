@@ -2,6 +2,7 @@ import {
   applyAction,
   correspondenceEntryOf,
   createLiveGame,
+  createTournamentGame,
   declineLiveGame,
   joinLiveGame,
   nextDeadline,
@@ -9,17 +10,21 @@ import {
   rematchOffer,
   settle,
   viewOf,
+  type ClockControl,
   type Color,
   type HandicapConfig,
   type LiveErrorCode,
   type LiveGameState,
   type LiveInvitee,
+  type LivePlayer,
+  type LiveTournamentRef,
   type ServerMessage,
   type TimeControl,
 } from '@menscacs/core';
 import { defaultDeps, type Deps, type Env } from '../env';
 import { json } from '../http';
 import { endInLobby, setCorrespondenceInLobby } from '../lobby/routes';
+import { reportTournamentResult } from '../tournaments/gateway';
 import { declaredElos, recordGame } from './record';
 
 /** Header interno: lo fija el Worker a partir de la sesión; el del cliente se descarta. */
@@ -37,6 +42,18 @@ export interface CreateBody {
   creator: { userId: string; username: string };
   creatorColor: Color;
   invitee: LiveInvitee | null;
+}
+
+/** Partida de una ronda de torneo: nace empezada, con los Elo congelados del torneo. */
+export interface TournamentGameBody {
+  id: string;
+  timeControl: ClockControl;
+  handicap: HandicapConfig | null;
+  white: LivePlayer;
+  black: LivePlayer;
+  tournament: LiveTournamentRef;
+  /** Inicio de la ronda: desde ahí corre el reloj de blancas, aunque la partida se arme más tarde. */
+  startedAt: number;
 }
 
 export interface JoinBody {
@@ -88,6 +105,10 @@ export class GameRoom {
     switch (route) {
       case 'POST /create':
         return this.create((await request.json()) as CreateBody);
+      case 'POST /tournament':
+        return this.createForTournament((await request.json()) as TournamentGameBody);
+      case 'POST /resign':
+        return this.resign((await request.json()) as DeclineBody);
       case 'POST /join':
         return this.join((await request.json()) as JoinBody);
       case 'POST /decline':
@@ -118,6 +139,26 @@ export class GameRoom {
     const state = createLiveGame({ ...body, creator: { ...body.creator, elo: elos[body.creator.userId] }, now });
     await this.commit(state, now);
     return json({ ok: true, game: viewOf(state, now) });
+  }
+
+  /** Lo pide la sala del torneo al lanzar la ronda; repetirlo da `already_exists` y no pisa nada. */
+  private async createForTournament(body: TournamentGameBody): Promise<Response> {
+    if (await this.load()) return fail('already_exists');
+    const { startedAt, ...params } = body;
+    const state = createTournamentGame({ ...params, now: startedAt });
+    await this.commit(state, this.deps.now());
+    return json({ ok: true, game: viewOf(state, this.deps.now()) });
+  }
+
+  /** La sala del torneo abandona por quien se retira. */
+  private async resign(body: DeclineBody): Promise<Response> {
+    const loaded = await this.load();
+    if (!loaded) return fail('not_found');
+    const now = this.deps.now();
+    const result = applyAction(loaded, body.userId, { type: 'resign' }, now);
+    // Aunque se rechace, el estado asentado (bandera caída) se guarda como en un mensaje del socket.
+    if (result.state !== loaded) await this.commit(result.state, now);
+    return result.ok ? json({ ok: true, game: viewOf(result.state, now) }) : fail(result.error);
   }
 
   /** Los ingresos se atienden de a uno: solo uno puede ocupar el lugar libre, aunque lleguen a la vez. */
@@ -263,8 +304,10 @@ export class GameRoom {
     if (over && !recorded) {
       try {
         await recordGame(this.env.DB, state);
-        // Ambos pasos son idempotentes: si uno falla, el reintento repite los dos.
+        // Todos los pasos son idempotentes: si uno falla, el reintento los repite.
         await endInLobby(this.env, state.id);
+        // Si es de torneo, el torneo se entera acá mismo: un fallo se reintenta con la alarma.
+        await reportTournamentResult(this.env, state);
         recorded = true;
         // Se relee: entre medio pudo guardarse la revancha y no hay que pisarla.
         await this.ctx.storage.put(STATE_KEY, { ...((await this.load()) ?? state), recorded: true });

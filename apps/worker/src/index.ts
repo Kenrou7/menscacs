@@ -8,10 +8,11 @@ import { json } from './http';
 import { Lobby } from './lobby/lobby';
 import { handleLobby } from './lobby/routes';
 import { handlePlayers } from './players';
+import { TournamentRoom } from './tournaments/room';
 import { handleTournaments } from './tournaments/routes';
 
 export type { Env };
-export { GameRoom, Lobby };
+export { GameRoom, Lobby, TournamentRoom };
 
 async function health(env: Env): Promise<Response> {
   try {

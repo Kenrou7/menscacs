@@ -35,5 +35,6 @@ export function viewOf(state: LiveGameState, now: number): LiveGameView {
     claimableDraw: state.status === 'started' ? game.claimableDraw() : null,
     result: state.result,
     endedAt: state.endedAt,
+    tournament: state.tournament ?? null,
   };
 }

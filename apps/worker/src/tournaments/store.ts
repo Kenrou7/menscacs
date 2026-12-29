@@ -122,7 +122,7 @@ export async function removePlayer(db: D1Database, tournamentId: string, userId:
   const result = await db
     .prepare(
       `DELETE FROM tournament_players WHERE tournament_id = ?1 AND user_id = ?2
-         AND EXISTS (SELECT 1 FROM tournaments WHERE id = ?1 AND status != 'started')`,
+         AND EXISTS (SELECT 1 FROM tournaments WHERE id = ?1 AND status IN ('registration', 'closed'))`,
     )
     .bind(tournamentId, userId)
     .run();
@@ -146,7 +146,7 @@ export async function changeStatus(
 /** Cambia las rondas mientras el torneo no empezó. */
 export async function changeRounds(db: D1Database, tournamentId: string, rounds: number): Promise<boolean> {
   const result = await db
-    .prepare("UPDATE tournaments SET rounds = ?2 WHERE id = ?1 AND status != 'started'")
+    .prepare("UPDATE tournaments SET rounds = ?2 WHERE id = ?1 AND status IN ('registration', 'closed')")
     .bind(tournamentId, rounds)
     .run();
   return result.meta.changes > 0;

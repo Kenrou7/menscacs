@@ -14,6 +14,10 @@ const STATUS: Record<TournamentApiErrorCode, number> = {
   not_enough_players: 409,
   too_many_rounds: 409,
   conflict: 409,
+  not_started: 409,
+  already_finished: 409,
+  already_withdrawn: 409,
+  upgrade_required: 426,
 };
 
 export function fail(error: TournamentApiErrorCode): Response {
