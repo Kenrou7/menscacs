@@ -100,6 +100,8 @@ Ejemplos con base de 5 min y valores por defecto (son tests obligatorios):
 - **Borrar variante** *(supuesto)*: borra desde la primera jugada de la rama a la que pertenece la jugada actual (con todo lo que cuelga) y vuelve a la jugada de la que salía. En la partida real no hace nada.
 - **Recorrido con ←/→** *(supuesto)*: siguen la línea en la que se está; si se retrocede más allá de un cruce, → vuelve por la misma rama y no por la partida.
 - **Se guardan:** cada usuario con cuenta conserva su árbol por partida, privado, como un solo documento, agrupando los cambios antes de guardar y con tope de tamaño. Sin cuenta, dura lo que dura la página.
+  - *(supuesto)* Solo se guardan las jugadas de las variantes; la partida se rearma desde la partida misma. Los cambios se envían 2 s después del último (y al salir de la página), así que no hay una escritura por jugada.
+  - *(supuesto)* Tope de 32 KB por análisis, con aviso en pantalla: pasado el tope no se guarda lo nuevo hasta borrar variantes. Si no se puede traer lo guardado, esa visita no guarda nada para no pisarlo.
 - **Partida con reloj en curso:** nadie puede analizarla (ni jugadores ni espectadores). Solo se repasan las jugadas ya hechas. El botón de análisis aparece recién al terminar la partida.
 - **Partida por correspondencia en curso:** se puede abrir aparte un tablero de análisis. Nada de lo que se mueva ahí se envía a la partida.
 

@@ -295,6 +295,16 @@ export const en: Record<keyof typeof es, string> = {
   'analysis.variation.delete': 'Delete variation',
   'analysis.variation.back': 'Back to the game',
   'analysis.variation.actions': 'Variation actions',
+  'analysis.save.pending': 'Unsaved changes…',
+  'analysis.save.saving': 'Saving the analysis…',
+  'analysis.save.saved': 'Analysis saved.',
+  'analysis.save.error': 'The analysis could not be saved. We will retry with the next change.',
+  'analysis.save.tooLarge':
+    'The analysis reached the 32 KB limit: the latest changes are not saved. Delete a variation to keep saving.',
+  'analysis.save.loadFailed':
+    'We could not load your saved analysis, so nothing is saved during this visit to avoid overwriting it. Reload the page to retry.',
+  'analysis.save.anonymous': 'Without an account, the analysis lasts as long as the page stays open.',
+  'analysis.save.login': 'Log in to save it.',
   'analysis.pgn.title': 'PGN',
   'analysis.pgn.copy': 'Copy PGN',
   'analysis.pgn.copied': 'PGN copied',

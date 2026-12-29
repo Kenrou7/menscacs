@@ -8,11 +8,11 @@ import {
   ROOT_ID,
   selectNode,
   stepCursor,
-  treeFromGame,
   type Color,
   type Cursor,
   type CursorIntent,
   type LiveGameView,
+  type SavedAnalysis,
   type TreeNode,
   type VariationTree,
 } from '@menscacs/core';
@@ -29,6 +29,8 @@ import { clockLabel } from '../play/form';
 import { useI18n } from '../i18n';
 import { clocksAt } from './clocks';
 import { PgnExport } from './PgnExport';
+import { SaveStatus, type StorageMode } from './SaveStatus';
+import { initialTree, useAnalysisSave } from './useAnalysisSave';
 import { useSwipe } from './useSwipe';
 import { VariationList } from './VariationList';
 import '../game/game.css';
@@ -38,6 +40,9 @@ interface AnalysisScreenProps {
   view: LiveGameView;
   /** Color de quien mira; `null` si no jugó. */
   mine: Color | null;
+  /** Lo guardado por quien mira (`null` si no hay), y dónde se guarda lo que haga ahora. */
+  saved: SavedAnalysis | null;
+  storage: StorageMode;
 }
 
 /** Cursor parado en la última jugada de la partida: así se abre la revisión, en la posición final. */
@@ -47,9 +52,10 @@ function endOfGame(tree: VariationTree): Cursor {
 }
 
 /** Revisión de una partida terminada: tablero para probar variantes, jugadas con sus tiempos y exportación del PGN. */
-export function AnalysisScreen({ view, mine }: AnalysisScreenProps) {
+export function AnalysisScreen({ view, mine, saved, storage }: AnalysisScreenProps) {
   const { t } = useI18n();
-  const [tree, setTree] = useState(() => treeFromGame(view.moves));
+  const [tree, setTree] = useState(() => initialTree(view.moves, saved));
+  const saveStatus = useAnalysisSave(view.id, tree, storage === 'account');
   const [cursor, setCursor] = useState(() => endOfGame(tree));
   const [flipped, setFlipped] = useState(false);
 
@@ -136,6 +142,7 @@ export function AnalysisScreen({ view, mine }: AnalysisScreenProps) {
           </button>
         </div>
         <p className="hint">{t('analysis.variation.hint')}</p>
+        <SaveStatus gameId={view.id} mode={storage} status={saveStatus} />
         {!node.inGame && (
           <div className="board-controls" role="group" aria-label={t('analysis.variation.actions')}>
             <button type="button" className="button secondary" onClick={backToGame}>

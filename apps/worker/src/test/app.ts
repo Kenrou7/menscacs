@@ -35,7 +35,7 @@ export function createApp(options: AppOptions = {}) {
     const { origin = ORIGIN, ...rest } = init;
     const headers = new Headers(rest.headers);
     if (cookies.size > 0 && !headers.has('cookie')) headers.set('cookie', [...cookies].map(([k, v]) => `${k}=${v}`).join('; '));
-    if (rest.method === 'POST' && origin !== null) headers.set('origin', origin);
+    if ((rest.method === 'POST' || rest.method === 'PUT') && origin !== null) headers.set('origin', origin);
     const response = await handleRequest(new Request(`${ORIGIN}${path}`, { ...rest, headers }), env, deps);
     for (const line of response.headers.getSetCookie()) {
       const [pair = ''] = line.split(';');
