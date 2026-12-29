@@ -23,6 +23,7 @@ const STATUS: Record<LiveErrorCode, number> = {
   not_found: 404,
   user_not_found: 404,
   upgrade_required: 426,
+  rate_limited: 429,
   already_exists: 409,
   game_full: 409,
   declined: 409,

@@ -23,6 +23,7 @@ Plataforma sencilla de ajedrez online, al estilo de chess.com o lichess: partida
 - **El servidor manda:** valida cada jugada, lleva el reloj y decide el resultado. El cliente solo anticipa lo visual.
 - Reglas con `chess.js`. El tablero, con `react-chessboard` o propio. No sumar dependencias GPL (como chessground) sin preguntar.
 - Piezas: juego Cburnett de Wikimedia Commons en `apps/web/public/pieces/`, usado bajo BSD 3-clause; el aviso va en `LICENSE.md` de esa carpeta y en cada SVG.
+- **Límites de pedidos** *(supuesto)*: con el binding Rate Limiting de Cloudflare (gratis), por minuto: 20 pedidos al ingreso con Google (inicio, regreso y elegir nombre), por IP; 20 a crear partidas o pedir revancha, por usuario; y 5 a crear torneos, por usuario. Pasado el límite responde 429 con `rate_limited` y `Retry-After: 60`, y la web lo muestra traducido. El ingreso de prueba no se limita. Sin el binding (tests) no se limita.
 - Apuntar al plan gratis de Cloudflare: evitar polling y escrituras a D1 por jugada. Todo costo nuevo es pregunta.
 
 ## Cuentas

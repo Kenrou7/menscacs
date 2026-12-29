@@ -27,6 +27,7 @@ export type LiveErrorCode =
   | 'forbidden'
   | 'not_found'
   | 'upgrade_required'
+  | 'rate_limited'
   | 'user_not_found'
   // Estado de la partida
   | 'already_exists'

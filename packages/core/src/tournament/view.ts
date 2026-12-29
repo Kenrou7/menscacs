@@ -15,6 +15,7 @@ export type TournamentApiErrorCode =
   | 'invalid_tournament'
   | 'unauthorized'
   | 'forbidden'
+  | 'rate_limited'
   | 'not_found'
   | 'registration_closed'
   | 'already_started'

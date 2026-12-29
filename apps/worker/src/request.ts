@@ -13,6 +13,7 @@ const STATUS: Record<AuthErrorCode, number> = {
   username_taken: 409,
   username_already_set: 409,
   google_disabled: 503,
+  rate_limited: 429,
 };
 
 export function fail(error: AuthErrorCode): Response {

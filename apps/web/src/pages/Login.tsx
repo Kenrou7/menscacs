@@ -7,7 +7,7 @@ import type { ApiError } from '../session/api';
 import { afterLoginPath, googleStartPath, nextFromSearch } from '../session/returnTo';
 import { useSession } from '../session/useSession';
 
-const LOGIN_ERRORS = ['state', 'denied', 'failed'] as const;
+const LOGIN_ERRORS = ['state', 'denied', 'failed', 'rate_limited'] as const;
 
 /** El motivo que dejó el callback de Google en `?error=`, si es uno conocido. */
 function loginErrorKey(): MessageKey | null {

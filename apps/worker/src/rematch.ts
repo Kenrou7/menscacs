@@ -4,6 +4,7 @@ import type { Deps, Env } from './env';
 import { callRoom, failLive, openGame, playerOf } from './game/gateway';
 import { jsonNoStore } from './http';
 import { removeFromLobby } from './lobby/routes';
+import { rateLimited } from './rate-limit';
 
 const isOpen = (game: LiveGameView): boolean => game.status === 'waiting' || game.status === 'started';
 
@@ -21,6 +22,7 @@ async function openRematch(env: Env, id: string | null): Promise<LiveGameView | 
 export async function rematchGame(id: string, request: Request, env: Env, deps: Deps): Promise<Response> {
   const player = await playerOf(request, env, deps);
   if (player instanceof Response) return player;
+  if (await rateLimited(env.GAME_LIMITER, player.id)) return failLive('rate_limited');
   const asked = await callRoom<{ rematch: RematchOffer }>(env, id, '/rematch', { method: 'POST', body: { userId: player.id } });
   if (!asked.ok) return failLive(asked.error);
   const offer = asked.rematch;
