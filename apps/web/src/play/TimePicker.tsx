@@ -8,15 +8,17 @@ import {
   selectMode,
   selectPreset,
   type FormErrors,
-  type PlayFormState,
   type PlayMode,
+  type RhythmFields,
 } from './form';
 import { clockLabel, rhythmLabel } from './rhythm';
 
-interface TimePickerProps {
-  form: PlayFormState;
+interface TimePickerProps<T extends RhythmFields> {
+  form: T;
   errors: FormErrors;
-  onChange: (form: PlayFormState) => void;
+  onChange: (form: T) => void;
+  /** Los torneos son siempre con reloj: con `false` no se ofrece la correspondencia. */
+  allowCorrespondence?: boolean;
 }
 
 const MODES: readonly { value: PlayMode; label: MessageKey }[] = [
@@ -24,7 +26,7 @@ const MODES: readonly { value: PlayMode; label: MessageKey }[] = [
   { value: 'correspondence', label: 'play.mode.correspondence' },
 ];
 
-function ModePicker({ form, onChange }: TimePickerProps) {
+function ModePicker<T extends RhythmFields>({ form, onChange }: TimePickerProps<T>) {
   const { t } = useI18n();
   return (
     <div className="chips" role="group" aria-label={t('play.mode.title')}>
@@ -44,7 +46,7 @@ function ModePicker({ form, onChange }: TimePickerProps) {
 }
 
 /** Días por jugada por correspondencia: atajos a un toque y un campo para cualquier valor de 1 a 14. */
-function DaysPicker({ form, errors, onChange }: TimePickerProps) {
+function DaysPicker<T extends RhythmFields>({ form, errors, onChange }: TimePickerProps<T>) {
   const { t } = useI18n();
   const { min, max } = TIME_CONTROL_LIMITS.daysPerMove;
   return (
@@ -75,7 +77,7 @@ function DaysPicker({ form, errors, onChange }: TimePickerProps) {
 }
 
 /** Ritmos habituales con reloj y la opción personalizada. */
-function ClockPicker({ form, errors, onChange }: TimePickerProps) {
+function ClockPicker<T extends RhythmFields>({ form, errors, onChange }: TimePickerProps<T>) {
   const { t } = useI18n();
   const { baseMinutes, incrementSeconds } = TIME_CONTROL_LIMITS;
   return (
@@ -127,13 +129,13 @@ function ClockPicker({ form, errors, onChange }: TimePickerProps) {
 }
 
 /** Con reloj o por correspondencia, y el ritmo de cada modo. */
-export function TimePicker(props: TimePickerProps) {
+export function TimePicker<T extends RhythmFields>({ allowCorrespondence = true, ...props }: TimePickerProps<T>) {
   const { t } = useI18n();
   return (
     <fieldset>
       <legend>{t('play.time.title')}</legend>
-      <ModePicker {...props} />
-      {props.form.mode === 'clock' ? <ClockPicker {...props} /> : <DaysPicker {...props} />}
+      {allowCorrespondence && <ModePicker {...props} />}
+      {props.form.mode === 'clock' || !allowCorrespondence ? <ClockPicker {...props} /> : <DaysPicker {...props} />}
     </fieldset>
   );
 }
