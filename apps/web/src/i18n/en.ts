@@ -185,6 +185,8 @@ export const en: Record<keyof typeof es, string> = {
   'game.moves.goto': 'Move {number}: {move}',
   'game.review.notice': 'You are looking at an earlier move.',
   'game.review.back': 'Back to the game',
+  'game.premove.set': 'Premove: {from} to {to}. It plays as soon as your opponent moves.',
+  'game.premove.cancel': 'Cancel premove',
   'play.intro': 'Pick the time control and your color, then send the link to whoever you want to play.',
   'play.needLogin': 'You need to log in to create a game.',
   'play.needName': 'Choose your username before creating a game.',

@@ -13,12 +13,13 @@ interface Props {
   legal: 'move' | 'capture' | null;
   lastMove: boolean;
   check: boolean;
+  premove: boolean;
   drag: DragState | null;
 }
 
 const flag = (on: boolean): 'true' | undefined => (on ? 'true' : undefined);
 
-export function BoardSquare({ square, piece, orientation, label, tabbable, selected, legal, lastMove, check, drag }: Props) {
+export function BoardSquare({ square, piece, orientation, label, tabbable, selected, legal, lastMove, check, premove, drag }: Props) {
   const file = fileLabel(square, orientation);
   const rank = rankLabel(square, orientation);
   const dragged = drag?.square === square ? drag : null;
@@ -37,6 +38,7 @@ export function BoardSquare({ square, piece, orientation, label, tabbable, selec
       data-legal={legal ?? undefined}
       data-last-move={flag(lastMove)}
       data-check={flag(check)}
+      data-premove={flag(premove)}
       data-dragging={flag(dragged !== null)}
     >
       {legal && <span className="board-hint" aria-hidden="true" />}

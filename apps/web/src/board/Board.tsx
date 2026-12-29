@@ -1,5 +1,5 @@
 import type { LegalMove } from '@menscacs/core';
-import { useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import { useI18n } from '../i18n';
 import './board.css';
 import { squareLabel } from './announce';
@@ -29,6 +29,9 @@ export interface BoardProps {
   onMove: (move: MoveRequest) => void;
   /** Texto de la última jugada para lectores de pantalla. */
   announcement?: string;
+  /** Jugada anticipada pendiente: se resalta y cualquier toque o arrastre la cancela primero. */
+  premove?: { from: string; to: string };
+  onCancelPremove?: () => void;
 }
 
 interface Store {
@@ -37,7 +40,7 @@ interface Store {
 }
 
 /** Tablero reutilizable (jugar, mirar, analizar): solo vista; las jugadas las decide quien lo usa. */
-export function Board({ fen, orientation, legalMoves, lastMove, check = false, interactive, onMove, announcement }: BoardProps) {
+export function Board({ fen, orientation, legalMoves, lastMove, check = false, interactive, onMove, announcement, premove, onCancelPremove }: BoardProps) {
   const { t } = useI18n();
   const boardRef = useRef<HTMLDivElement>(null);
   const pieces = useMemo(() => parseFen(fen), [fen]);
@@ -59,19 +62,39 @@ export function Board({ fen, orientation, legalMoves, lastMove, check = false, i
     if (result.move) onMove(result.move);
   }
 
+  // Con una jugada anticipada puesta, tocar o arrastrar la cancela y sigue con normalidad.
+  function cancelPremove(): void {
+    if (premove) onCancelPremove?.();
+  }
+
+  // Botón derecho: cancela la selección y la jugada anticipada.
+  function onContextMenu(e: MouseEvent<HTMLElement>): void {
+    e.preventDefault();
+    dispatch({ type: 'cancel' });
+    onCancelPremove?.();
+  }
+
   const { drag, handlers } = usePointerDrag({
     boardRef,
     orientation,
     enabled: interactive,
     canDrag: (square) => legalMoves.some((m) => m.from === square),
-    onTap: (square) => dispatch({ type: 'tap', square }),
-    onDragStart: (square) => dispatch({ type: 'dragStart', square }),
+    onTap: (square) => {
+      cancelPremove();
+      dispatch({ type: 'tap', square });
+    },
+    onDragStart: (square) => {
+      cancelPremove();
+      dispatch({ type: 'dragStart', square });
+    },
     onDrop: (square) => dispatch({ type: 'drop', square }),
   });
 
   const targets = new Map(legalTargets(state, legalMoves).map((x) => [x.square, x.capture]));
   const kingInCheck = check ? findKing(pieces, turn) : null;
   const choices = promotionChoices(state, legalMoves);
+  // Al anticipar el turno es del rival: corona el color de la pieza que se mueve.
+  const promotionColor = (state.kind === 'promoting' ? pieces.get(state.from)?.color : undefined) ?? turn;
 
   function focusCell(square: string): void {
     setFocusSquare(square);
@@ -103,6 +126,8 @@ export function Board({ fen, orientation, legalMoves, lastMove, check = false, i
     const intent = keyIntent(e.key);
     if (!intent) return;
     e.preventDefault();
+    if (intent === 'cancel') onCancelPremove?.();
+    else cancelPremove();
     dispatch(intent === 'activate' ? { type: 'tap', square: focusSquare } : { type: 'cancel' });
   }
 
@@ -116,6 +141,7 @@ export function Board({ fen, orientation, legalMoves, lastMove, check = false, i
         data-orientation={orientation}
         onFocus={onFocus}
         onKeyDown={onKeyDown}
+        onContextMenu={onContextMenu}
         {...handlers}
       >
         {rows.map((row) => (
@@ -135,6 +161,7 @@ export function Board({ fen, orientation, legalMoves, lastMove, check = false, i
                   legal={hint === undefined ? null : hint ? 'capture' : 'move'}
                   lastMove={lastMove?.from === square || lastMove?.to === square}
                   check={kingInCheck === square}
+                  premove={premove?.from === square || premove?.to === square}
                   drag={drag}
                 />
               );
@@ -145,7 +172,7 @@ export function Board({ fen, orientation, legalMoves, lastMove, check = false, i
       {state.kind === 'promoting' && (
         <PromotionPicker
           choices={choices}
-          color={turn}
+          color={promotionColor}
           onChoose={(piece) => dispatch({ type: 'choosePromotion', piece })}
           onCancel={() => dispatch({ type: 'cancel' })}
         />
