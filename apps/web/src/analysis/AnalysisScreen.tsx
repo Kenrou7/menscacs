@@ -1,19 +1,36 @@
-import { type Color, type LiveGameView } from '@menscacs/core';
-import { useMemo, useState } from 'react';
+import {
+  deleteVariation,
+  Game,
+  gameAncestor,
+  lineThrough,
+  pathTo,
+  playMove,
+  ROOT_ID,
+  selectNode,
+  stepCursor,
+  treeFromGame,
+  type Color,
+  type Cursor,
+  type CursorIntent,
+  type LiveGameView,
+  type TreeNode,
+  type VariationTree,
+} from '@menscacs/core';
+import { useCallback, useMemo, useState } from 'react';
 import { announceMove } from '../board/announce';
 import { Board } from '../board/Board';
 import type { Orientation } from '../board/geometry';
+import type { MoveRequest } from '../board/interaction';
 import { PlayerStrip } from '../board/PlayerStrip';
 import { stripColors } from '../board/strip';
 import { formatClock } from '../game/clockDisplay';
-import { MoveList } from '../game/MoveList';
-import { extendPositions, viewIndex, type Viewing } from '../game/replay';
 import { resultKey } from '../game/status';
 import { clockLabel } from '../play/form';
 import { useI18n } from '../i18n';
 import { clocksAt } from './clocks';
 import { PgnExport } from './PgnExport';
 import { useSwipe } from './useSwipe';
+import { VariationList } from './VariationList';
 import '../game/game.css';
 import './analysis.css';
 
@@ -23,34 +40,64 @@ interface AnalysisScreenProps {
   mine: Color | null;
 }
 
-/** Revisión de una partida terminada: tablero sin jugar, jugadas con sus tiempos y exportación del PGN. */
+/** Cursor parado en la última jugada de la partida: así se abre la revisión, en la posición final. */
+function endOfGame(tree: VariationTree): Cursor {
+  const last = lineThrough(tree, ROOT_ID).at(-1) as string;
+  return { current: last, tip: last };
+}
+
+/** Revisión de una partida terminada: tablero para probar variantes, jugadas con sus tiempos y exportación del PGN. */
 export function AnalysisScreen({ view, mine }: AnalysisScreenProps) {
   const { t } = useI18n();
-  const [viewing, setViewing] = useState<Viewing>(null);
+  const [tree, setTree] = useState(() => treeFromGame(view.moves));
+  const [cursor, setCursor] = useState(() => endOfGame(tree));
   const [flipped, setFlipped] = useState(false);
-  const positions = useMemo(() => extendPositions([], view.moves), [view.moves]);
 
-  const total = view.moves.length;
-  const index = viewIndex(viewing, total);
-  const shown = positions[index];
-  const shownMove = view.moves[index - 1];
+  const node = tree.nodes[cursor.current] as TreeNode;
+  const position = useMemo(() => Game.fromFen(node.fen), [node.fen]);
+  const over = position.result !== null;
+  const legalMoves = useMemo(() => (over ? [] : position.legalMoves()), [position, over]);
+  // En la partida real el reloj sale de los datos guardados; en una variante no hay reloj que mostrar.
+  const clocks = node.inGame ? clocksAt(view, pathTo(tree, node.id).length - 1) : null;
   const orientation: Orientation = (mine === 'black') !== flipped ? 'black' : 'white';
   const strips = stripColors(orientation);
-  const clocks = clocksAt(view, index);
-  const swipe = useSwipe(viewing, total, setViewing);
   const result = resultKey(view);
+
+  const onIntent = useCallback(
+    (intent: CursorIntent) => setCursor((current) => stepCursor(tree, current, intent)),
+    [tree],
+  );
+  const swipe = useSwipe(onIntent);
+
+  function onMove(move: MoveRequest): void {
+    const played = playMove(tree, node.id, move);
+    setTree(played.tree);
+    setCursor({ current: played.id, tip: played.id });
+  }
+
+  function removeVariation(): void {
+    const removed = deleteVariation(tree, node.id);
+    setTree(removed.tree);
+    setCursor({ current: removed.id, tip: removed.id });
+  }
+
+  function backToGame(): void {
+    setCursor(selectNode(tree, cursor, gameAncestor(tree, node.id)));
+  }
 
   function strip(color: Color) {
     return (
       <PlayerStrip color={color} player={view.players[color] ?? undefined}>
-        <span
-          className="game-clock"
-          role="timer"
-          aria-label={t('analysis.clock', { time: formatClock(clocks[color]) })}
-          data-testid={`clock-${color}`}
-        >
-          {formatClock(clocks[color])}
-        </span>
+        {clocks && (
+          <span
+            className="game-clock"
+            role="timer"
+            aria-label={t('analysis.clock', { time: formatClock(clocks[color]) })}
+            data-testid={`clock-${color}`}
+          >
+            {formatClock(clocks[color])}
+          </span>
+        )}
       </PlayerStrip>
     );
   }
@@ -71,14 +118,14 @@ export function AnalysisScreen({ view, mine }: AnalysisScreenProps) {
       <div className="game-board analysis-swipe" {...swipe}>
         {strip(strips.top)}
         <Board
-          fen={shown?.fen ?? view.fen}
+          fen={node.fen}
           orientation={orientation}
-          legalMoves={[]}
-          {...(shown?.lastMove ? { lastMove: shown.lastMove } : {})}
-          check={shown?.check ?? false}
-          interactive={false}
-          onMove={() => undefined}
-          announcement={shownMove ? announceMove(shownMove.san, t) : ''}
+          legalMoves={legalMoves}
+          {...(node.uci ? { lastMove: { from: node.uci.slice(0, 2), to: node.uci.slice(2, 4) } } : {})}
+          check={position.isCheck}
+          interactive={!over}
+          onMove={onMove}
+          announcement={node.san ? announceMove(node.san, t) : ''}
         />
         {strip(strips.bottom)}
       </div>
@@ -88,7 +135,24 @@ export function AnalysisScreen({ view, mine }: AnalysisScreenProps) {
             {t('board.flip')}
           </button>
         </div>
-        <MoveList moves={view.moves} viewing={viewing} onViewing={setViewing} showTimes />
+        <p className="hint">{t('analysis.variation.hint')}</p>
+        {!node.inGame && (
+          <div className="board-controls" role="group" aria-label={t('analysis.variation.actions')}>
+            <button type="button" className="button secondary" onClick={backToGame}>
+              {t('analysis.variation.back')}
+            </button>
+            <button type="button" className="button secondary" onClick={removeVariation}>
+              {t('analysis.variation.delete')}
+            </button>
+          </div>
+        )}
+        <VariationList
+          tree={tree}
+          cursor={cursor}
+          moves={view.moves}
+          onSelect={(id) => setCursor(selectNode(tree, cursor, id))}
+          onIntent={onIntent}
+        />
         <PgnExport view={view} />
       </div>
     </div>

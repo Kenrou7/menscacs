@@ -13,7 +13,7 @@ interface MoveListProps {
   showTimes?: boolean;
 }
 
-const CONTROLS: readonly { intent: ReplayIntent; label: MessageKey; glyph: string }[] = [
+export const CONTROLS: readonly { intent: ReplayIntent; label: MessageKey; glyph: string }[] = [
   { intent: 'start', label: 'game.moves.start', glyph: '⏮' },
   { intent: 'prev', label: 'game.moves.prev', glyph: '←' },
   { intent: 'next', label: 'game.moves.next', glyph: '→' },
@@ -21,7 +21,7 @@ const CONTROLS: readonly { intent: ReplayIntent; label: MessageKey; glyph: strin
 ];
 
 /** El tablero y los campos de texto ya usan las flechas; un diálogo abierto también las captura. */
-const OWN_KEYS = 'input, textarea, select, [role="grid"], [contenteditable="true"], dialog[open]';
+export const OWN_KEYS = 'input, textarea, select, [role="grid"], [contenteditable="true"], dialog[open]';
 
 /** Lista de jugadas por pares, con botones para repasar. Nada de esto toca el servidor. */
 export function MoveList({ moves, viewing, onViewing, showTimes = false }: MoveListProps) {
