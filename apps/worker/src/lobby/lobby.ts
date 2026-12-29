@@ -1,12 +1,17 @@
 import {
   addEntry,
+  dropStaleLive,
   emptyLobby,
+  endGame,
   LOBBY_GRACE_MS,
   lobbyViewFor,
   nextWithdrawal,
+  normalizeLobby,
   removeEntry,
+  startGame,
   syncPresence,
   withdrawAbsent,
+  type LiveEntry,
   type LobbyEntry,
   type LobbyMessage,
   type LobbyState,
@@ -19,6 +24,11 @@ const STATE_KEY = 'lobby';
 
 export interface RemoveBody {
   gameId: string;
+}
+
+export interface StartBody {
+  gameId: string;
+  live: LiveEntry;
 }
 
 /**
@@ -40,6 +50,13 @@ export class Lobby {
         return this.add((await request.json()) as LobbyEntry);
       case 'POST /remove':
         return this.remove(((await request.json()) as RemoveBody).gameId);
+      case 'POST /start': {
+        const body = (await request.json()) as StartBody;
+        await this.change((state) => startGame(state, body.gameId, body.live));
+        return json({ ok: true });
+      }
+      case 'POST /end':
+        return this.end(((await request.json()) as RemoveBody).gameId);
       case 'GET /ws':
         return this.upgrade(request);
       default:
@@ -48,7 +65,8 @@ export class Lobby {
   }
 
   private async load(): Promise<LobbyState> {
-    return (await this.ctx.storage.get<LobbyState>(STATE_KEY)) ?? emptyLobby();
+    const stored = await this.ctx.storage.get<Parameters<typeof normalizeLobby>[0]>(STATE_KEY);
+    return stored ? normalizeLobby(stored) : emptyLobby();
   }
 
   /** Quiénes tienen algún socket abierto; `leaving` es el que se está cerrando. */
@@ -69,7 +87,10 @@ export class Lobby {
     leaving?: RoomSocket,
   ): Promise<LobbyState> {
     const now = this.deps.now();
-    const next = withdrawAbsent(syncPresence(desired, this.presentUsers(leaving), now), now, LOBBY_GRACE_MS);
+    const next = dropStaleLive(
+      withdrawAbsent(syncPresence(desired, this.presentUsers(leaving), now), now, LOBBY_GRACE_MS),
+      now,
+    );
     // Las conexiones de quien solo mira no escriben: el storage cuenta cada escritura.
     const changed = JSON.stringify(next) !== JSON.stringify(stored);
     if (changed) await this.ctx.storage.put(STATE_KEY, next);
@@ -97,6 +118,14 @@ export class Lobby {
     return json({ ok: true });
   }
 
+  private async end(gameId: string): Promise<Response> {
+    // El aviso de fin puede repetirse (reintento del registro): solo se difunde si había algo.
+    if ((await this.load()).live.some((entry) => entry.gameId === gameId)) {
+      await this.change((state) => endGame(state, gameId));
+    }
+    return json({ ok: true });
+  }
+
   private async upgrade(request: Request): Promise<Response> {
     if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') {
       return json({ ok: false, error: 'upgrade_required' }, 426);
@@ -113,8 +142,11 @@ export class Lobby {
     const before = await this.load();
     const state = await this.settle(before);
     // Si venció algún plazo, el resto también tiene que enterarse.
-    if (state.entries.length === before.entries.length) this.sendView(ws, state);
-    else this.broadcast(state);
+    if (state.entries.length === before.entries.length && state.live.length === before.live.length) {
+      this.sendView(ws, state);
+    } else {
+      this.broadcast(state);
+    }
   }
 
   async webSocketClose(ws: RoomSocket): Promise<void> {
@@ -146,7 +178,7 @@ export class Lobby {
 
   private sendView(ws: RoomSocket, state: LobbyState): void {
     const attachment = ws.deserializeAttachment() as { userId?: string | null } | null;
-    const message: LobbyMessage = { type: 'lobby', ...lobbyViewFor(state.entries, attachment?.userId ?? null) };
+    const message: LobbyMessage = { type: 'lobby', ...lobbyViewFor(state, attachment?.userId ?? null) };
     try {
       ws.send(JSON.stringify(message));
     } catch {

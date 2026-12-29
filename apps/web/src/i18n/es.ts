@@ -274,5 +274,12 @@ export const es = {
   'lobby.entry.play': 'Jugar',
   'lobby.entry.playAgainst': 'Jugar contra {name}',
   'lobby.entry.mine': 'Tuya',
+  'live.title': 'Partidas en curso',
+  'live.empty': 'No hay partidas en curso.',
+  'live.entry.players': '{white} – {black}',
+  'live.entry.watch': 'Mirar',
+  'live.entry.watchAria': 'Mirar la partida de {white} contra {black}',
+  'game.spectator.notice': 'Estás mirando esta partida.',
+  'game.analysis.link': 'Analizar',
   'game.status.declined': 'El desafío fue rechazado.',
 } as const;

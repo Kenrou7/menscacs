@@ -9,6 +9,9 @@ export function colorOf(view: LiveGameView, username: string | null): Color | nu
   return null;
 }
 
+/** El análisis se ofrece recién cuando la partida terminó; antes, nadie (ni jugadores ni espectadores). */
+export const canAnalyze = (view: LiveGameView): boolean => view.status === 'finished';
+
 export interface GameControls {
   /** Puede mover: es jugador, la partida sigue, le toca y está viendo la posición en vivo. */
   canMove: boolean;

@@ -1,6 +1,6 @@
 import type { LiveGameView } from '@menscacs/core';
 import { describe, expect, it } from 'vitest';
-import { colorOf, controlsFor } from './actions';
+import { canAnalyze, colorOf, controlsFor } from './actions';
 
 function view(overrides: Partial<LiveGameView> = {}): LiveGameView {
   return {
@@ -76,5 +76,18 @@ describe('controlsFor', () => {
   it('se puede reclamar cuando la condición se cumple', () => {
     expect(controlsFor(view({ claimableDraw: 'fifty_moves' }), 'black', false).claim).toBe('fifty_moves');
     expect(controlsFor(view({ claimableDraw: 'fifty_moves' }), null, false).claim).toBeNull();
+  });
+  it('el espectador no tiene ninguna acción', () => {
+    const controls = controlsFor(view({ drawOffer: 'black' }), null, false);
+    expect(controls).toMatchObject({ canMove: false, canResign: false, canOfferWithMove: false, incomingDraw: false });
+  });
+});
+
+describe('canAnalyze', () => {
+  it('solo se ofrece cuando la partida terminó', () => {
+    for (const status of ['waiting', 'started', 'declined', 'aborted'] as const) {
+      expect(canAnalyze(view({ status }))).toBe(false);
+    }
+    expect(canAnalyze(view({ status: 'finished' }))).toBe(true);
   });
 });

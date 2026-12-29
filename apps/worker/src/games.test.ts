@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { LiveGameView } from '@menscacs/core';
+import type { LiveGameView, LobbyMessage } from '@menscacs/core';
 import { USER_HEADER } from './game/room';
 import { createApp, type App } from './test/app';
+import { FakeSocket } from './test/room-ctx';
 
 const CLOCK = { kind: 'clock', baseMinutes: 5, incrementSeconds: 0 };
 type Body = { ok: boolean; error?: string; id?: string; game?: LiveGameView };
@@ -238,6 +239,50 @@ describe('desafíos y partidas abiertas', () => {
     expect((await app.post(`/api/games/${id}/decline`)).status).toBe(401);
     expect((await beto.post(`/api/games/${id}/decline`, undefined, { origin: 'https://otro.example' })).status).toBe(403);
     expect((await beto.post('/api/games/aaaaaaaaaaaa/decline')).status).toBe(404);
+  });
+});
+
+describe('partidas en curso en el lobby', () => {
+  async function started() {
+    const t = await setup();
+    const watcher = new FakeSocket();
+    await t.app.lobby.lobby().connect(watcher, null);
+    const { id = '' } = await body(await t.ana.post('/api/games', { timeControl: CLOCK }));
+    const liveIds = (): string[] => (watcher.last as unknown as LobbyMessage).live.map((e) => e.gameId);
+    return { ...t, id, watcher, liveIds };
+  }
+
+  it('al aceptar la partida aparece en curso para quien mira, sin ids de usuario', async () => {
+    const { beto, id, watcher, liveIds } = await started();
+    expect(liveIds()).toEqual([]);
+    expect((await beto.post(`/api/games/${id}/join`)).status).toBe(200);
+    expect(liveIds()).toEqual([id]);
+    expect(JSON.parse(watcher.sent.at(-1) ?? '{}').live[0]).toMatchObject({
+      white: { username: expect.any(String) },
+      black: { username: expect.any(String) },
+      timeControl: CLOCK,
+      category: 'blitz',
+    });
+    expect(watcher.sent.at(-1)).not.toMatch(/userId/);
+  });
+
+  it('al abandonar sale de la lista', async () => {
+    const { app, beto, userId, id, liveIds } = await started();
+    await beto.post(`/api/games/${id}/join`);
+    const room = app.games.roomFor(id).room;
+    const ws = new FakeSocket();
+    await room.connect(ws, userId('beto'));
+    await room.webSocketMessage(ws, JSON.stringify({ type: 'resign' }));
+    expect(liveIds()).toEqual([]);
+  });
+
+  it('la partida anulada por no hacer la primera jugada sale de la lista', async () => {
+    const { app, beto, id, liveIds } = await started();
+    await beto.post(`/api/games/${id}/join`);
+    expect(liveIds()).toEqual([id]);
+    app.state.now += 30_000;
+    await app.games.roomFor(id).room.alarm();
+    expect(liveIds()).toEqual([]);
   });
 });
 

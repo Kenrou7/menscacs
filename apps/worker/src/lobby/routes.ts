@@ -1,4 +1,4 @@
-import type { Color, LiveGameView, LobbyEntry } from '@menscacs/core';
+import type { Color, LiveEntry, LiveGameView, LobbyEntry } from '@menscacs/core';
 import type { Deps, Env } from '../env';
 import { USER_HEADER } from '../game/room';
 import { json } from '../http';
@@ -12,7 +12,7 @@ function lobbyStub(env: Env): DurableObjectStub {
   return env.LOBBY.get(env.LOBBY.idFromName('lobby'));
 }
 
-async function callLobby(env: Env, path: '/add' | '/remove', body: unknown): Promise<void> {
+async function callLobby(env: Env, path: '/add' | '/remove' | '/start' | '/end', body: unknown): Promise<void> {
   const response = await lobbyStub(env).fetch(`${LOBBY_URL}${path}`, { method: 'POST', body: JSON.stringify(body) });
   if (!response.ok) throw new Error(`lobby ${path}: respondió ${response.status}`);
 }
@@ -43,6 +43,27 @@ export function addToLobby(
 /** La partida ya no espera: la aceptaron, la rechazaron o se retiró. */
 export function removeFromLobby(env: Env, gameId: string): Promise<void> {
   return callLobby(env, '/remove', { gameId });
+}
+
+/** La partida arrancó: sale de la espera (si estaba) y pasa a la lista de en curso. */
+export function startInLobby(env: Env, game: LiveGameView): Promise<void> {
+  const { white, black } = game.players;
+  if (!white || !black) throw new Error(`startInLobby: la partida ${game.id} no tiene los dos jugadores`);
+  const live: LiveEntry = {
+    gameId: game.id,
+    white: { username: white.username, elo: white.elo },
+    black: { username: black.username, elo: black.elo },
+    timeControl: game.timeControl,
+    category: game.category,
+    handicap: game.handicap,
+    startedAt: game.serverNow,
+  };
+  return callLobby(env, '/start', { gameId: game.id, live });
+}
+
+/** La partida terminó o se anuló: ya no está en curso. */
+export function endInLobby(env: Env, gameId: string): Promise<void> {
+  return callLobby(env, '/end', { gameId });
 }
 
 /** `GET /api/lobby/ws`; devuelve null si la ruta no es de este módulo. */

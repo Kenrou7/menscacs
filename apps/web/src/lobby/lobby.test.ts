@@ -1,6 +1,6 @@
-import type { PublicLobbyEntry } from '@menscacs/core';
+import type { LiveEntry, PublicLobbyEntry } from '@menscacs/core';
 import { describe, expect, it } from 'vitest';
-import { canAccept, guestColorOf, newestFirst } from './entries';
+import { canAccept, guestColorOf, newestFirst, recentLiveFirst } from './entries';
 import { parseLobbyMessage } from './messages';
 
 function entry(gameId: string, patch: Partial<PublicLobbyEntry> = {}): PublicLobbyEntry {
@@ -18,18 +18,47 @@ function entry(gameId: string, patch: Partial<PublicLobbyEntry> = {}): PublicLob
   };
 }
 
+function liveEntry(gameId: string, patch: Partial<LiveEntry> = {}): LiveEntry {
+  return {
+    gameId,
+    white: { username: 'ana', elo: 1500 },
+    black: { username: 'beto', elo: 1300 },
+    timeControl: { kind: 'clock', baseMinutes: 5, incrementSeconds: 0 },
+    category: 'blitz',
+    handicap: null,
+    startedAt: 1,
+    ...patch,
+  };
+}
+
 describe('parseLobbyMessage', () => {
   it('lee un mensaje completo', () => {
-    const message = { type: 'lobby', open: [entry('a')], incoming: [], outgoing: [entry('b', { invitee: 'beto' })] };
+    const message = {
+      type: 'lobby',
+      open: [entry('a')],
+      incoming: [],
+      outgoing: [entry('b', { invitee: 'beto' })],
+      live: [liveEntry('c')],
+    };
     expect(parseLobbyMessage(JSON.stringify(message))).toEqual(message);
+  });
+
+  it('exige `live` válido', () => {
+    const base = { type: 'lobby', open: [], incoming: [], outgoing: [] };
+    expect(parseLobbyMessage(JSON.stringify(base))).toBeNull();
+    expect(parseLobbyMessage(JSON.stringify({ ...base, live: 'x' }))).toBeNull();
+    expect(parseLobbyMessage(JSON.stringify({ ...base, live: [{ ...liveEntry('c'), white: null }] }))).toBeNull();
+    expect(parseLobbyMessage(JSON.stringify({ ...base, live: [{ ...liveEntry('c'), startedAt: 'ayer' }] }))).toBeNull();
   });
 
   it('descarta lo que no entiende', () => {
     expect(parseLobbyMessage('no es json')).toBeNull();
     expect(parseLobbyMessage('null')).toBeNull();
     expect(parseLobbyMessage(JSON.stringify({ type: 'state' }))).toBeNull();
-    expect(parseLobbyMessage(JSON.stringify({ type: 'lobby', open: [], incoming: [] }))).toBeNull();
-    expect(parseLobbyMessage(JSON.stringify({ type: 'lobby', open: [{ gameId: 1 }], incoming: [], outgoing: [] }))).toBeNull();
+    expect(parseLobbyMessage(JSON.stringify({ type: 'lobby', open: [], incoming: [], live: [] }))).toBeNull();
+    expect(
+      parseLobbyMessage(JSON.stringify({ type: 'lobby', open: [{ gameId: 1 }], incoming: [], outgoing: [], live: [] })),
+    ).toBeNull();
   });
 });
 
@@ -37,6 +66,12 @@ describe('entradas', () => {
   it('ordena de la más nueva a la más vieja sin tocar la lista original', () => {
     const list = [entry('a', { createdAt: 1 }), entry('b', { createdAt: 3 }), entry('c', { createdAt: 2 })];
     expect(newestFirst(list).map((e) => e.gameId)).toEqual(['b', 'c', 'a']);
+    expect(list.map((e) => e.gameId)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('las partidas en curso van de la más reciente a la más vieja', () => {
+    const list = [liveEntry('a', { startedAt: 1 }), liveEntry('b', { startedAt: 3 }), liveEntry('c', { startedAt: 2 })];
+    expect(recentLiveFirst(list).map((e) => e.gameId)).toEqual(['b', 'c', 'a']);
     expect(list.map((e) => e.gameId)).toEqual(['a', 'b', 'c']);
   });
 

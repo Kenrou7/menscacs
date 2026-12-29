@@ -1,5 +1,6 @@
 import { Link } from '../components/Link';
 import { useI18n } from '../i18n';
+import { LiveGames } from '../lobby/LiveGames';
 
 export function Home() {
   const { t } = useI18n();
@@ -15,6 +16,7 @@ export function Home() {
           {t('nav.tournaments')}
         </Link>
       </div>
+      <LiveGames />
     </>
   );
 }

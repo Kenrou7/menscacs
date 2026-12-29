@@ -17,6 +17,7 @@ import {
 } from '@menscacs/core';
 import { defaultDeps, type Deps, type Env } from '../env';
 import { json } from '../http';
+import { endInLobby } from '../lobby/routes';
 import { declaredElos, recordGame } from './record';
 
 /** Header interno: lo fija el Worker a partir de la sesión; el del cliente se descarta. */
@@ -219,10 +220,12 @@ export class GameRoom {
     if (over && !recorded) {
       try {
         await recordGame(this.env.DB, state);
+        // Ambos pasos son idempotentes: si uno falla, el reintento repite los dos.
+        await endInLobby(this.env, state.id);
         recorded = true;
         await this.ctx.storage.put(STATE_KEY, { ...state, recorded: true });
       } catch (error) {
-        console.error('game: no se pudo registrar la partida en D1', state.id, error);
+        console.error('game: no se pudo registrar la partida o avisar al lobby', state.id, error);
       }
     }
     const deadline = over ? (recorded ? null : now + RECORD_RETRY_MS) : nextDeadline(state, now);

@@ -21,10 +21,28 @@ export interface LobbyEntry {
   createdAt: number;
 }
 
-/** Entradas más el instante desde el que cada creador está ausente (por id de usuario). */
+/** Partida en curso que se puede mirar. Es pública: no lleva ids de usuario. */
+export interface LiveEntry {
+  gameId: string;
+  white: { username: string; elo: number };
+  black: { username: string; elo: number };
+  timeControl: ClockControl;
+  category: TimeCategory;
+  handicap: HandicapConfig | null;
+  startedAt: number;
+}
+
+/** Tope de seguridad: si el aviso de fin se perdiera, la partida deja de listarse pasado este tiempo. */
+export const LIVE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Entradas en espera, el instante desde el que cada creador está ausente (por id de usuario)
+ * y las partidas en curso.
+ */
 export interface LobbyState {
   entries: LobbyEntry[];
   absentSince: Record<string, number>;
+  live: LiveEntry[];
 }
 
 /** Lo que ve el cliente: sin ids de usuario. */
@@ -48,11 +66,18 @@ export interface LobbyView {
   incoming: PublicLobbyEntry[];
   /** Desafíos que quien mira le hizo a otra persona. */
   outgoing: PublicLobbyEntry[];
+  /** Partidas en curso: las ven todos, con o sin sesión. */
+  live: LiveEntry[];
 }
 
 export type LobbyMessage = { type: 'lobby' } & LobbyView;
 
-export const emptyLobby = (): LobbyState => ({ entries: [], absentSince: {} });
+export const emptyLobby = (): LobbyState => ({ entries: [], absentSince: {}, live: [] });
+
+/** Completa lo que falte en un estado guardado por una versión anterior (sin `live`). */
+export function normalizeLobby(stored: Omit<LobbyState, 'live'> & { live?: LiveEntry[] }): LobbyState {
+  return { ...stored, live: stored.live ?? [] };
+}
 
 function publicEntry(entry: LobbyEntry, userId: string | null): PublicLobbyEntry {
   const { creatorUserId, invitee, ...rest } = entry;
@@ -60,16 +85,16 @@ function publicEntry(entry: LobbyEntry, userId: string | null): PublicLobbyEntry
 }
 
 /** Vista personalizada; `userId` null es una persona sin sesión (solo ve las abiertas). */
-export function lobbyViewFor(entries: readonly LobbyEntry[], userId: string | null): LobbyView {
+export function lobbyViewFor(state: Pick<LobbyState, 'entries' | 'live'>, userId: string | null): LobbyView {
   const open: PublicLobbyEntry[] = [];
   const incoming: PublicLobbyEntry[] = [];
   const outgoing: PublicLobbyEntry[] = [];
-  for (const entry of entries) {
+  for (const entry of state.entries) {
     if (entry.invitee === null) open.push(publicEntry(entry, userId));
     else if (userId !== null && entry.invitee.userId === userId) incoming.push(publicEntry(entry, userId));
     else if (userId !== null && entry.creatorUserId === userId) outgoing.push(publicEntry(entry, userId));
   }
-  return { open, incoming, outgoing };
+  return { open, incoming, outgoing, live: state.live };
 }
 
 /** Reemplaza la entrada si ya estaba (mismo id de partida). */
@@ -79,6 +104,22 @@ export function addEntry(state: LobbyState, entry: LobbyEntry): LobbyState {
 
 export function removeEntry(state: LobbyState, gameId: string): LobbyState {
   return pruneAbsent({ ...state, entries: state.entries.filter((e) => e.gameId !== gameId) });
+}
+
+/** La partida empezó: deja de esperar rival y pasa a la lista de en curso (reemplaza si ya estaba). */
+export function startGame(state: LobbyState, gameId: string, live: LiveEntry): LobbyState {
+  const waiting = removeEntry(state, gameId);
+  return { ...waiting, live: [...waiting.live.filter((e) => e.gameId !== gameId), live] };
+}
+
+/** La partida terminó o se anuló. */
+export function endGame(state: LobbyState, gameId: string): LobbyState {
+  return { ...state, live: state.live.filter((e) => e.gameId !== gameId) };
+}
+
+/** Descarta las partidas en curso más viejas que `LIVE_MAX_AGE_MS`. */
+export function dropStaleLive(state: LobbyState, now: number): LobbyState {
+  return { ...state, live: state.live.filter((e) => now - e.startedAt < LIVE_MAX_AGE_MS) };
 }
 
 /** Deja de seguir la ausencia de quien ya no tiene entradas. */

@@ -90,13 +90,14 @@ Ejemplos con base de 5 min y valores por defecto (son tests obligatorios):
 - **Correspondencia:** cada jugada se confirma antes de enviarla. La portada muestra en cuáles te toca.
 - **Reconexión:** automática; el reloj sigue corriendo.
 - **Revancha:** mismas condiciones y colores invertidos.
+- **Espectadores:** cualquiera con el link mira en vivo (jugadas y relojes), con o sin cuenta, sin poder actuar. La portada lista las partidas en curso: entran al aceptarse y salen al terminar o anularse.
 
 ## Revisión y análisis
 
 - Lista de jugadas con figuras (♘f3), clic para ir a cualquiera, → siguiente, ← anterior, inicio y fin. En celular, botones y gesto horizontal. El PGN usa siempre la notación estándar en inglés.
 - **Variantes en árbol:** mover algo distinto crea una rama sin borrar la original. Hay ramas dentro de ramas, se salta entre todas desde la lista y ←/→ recorren la rama actual. Repetir una jugada que ya existe entra en su rama, no la duplica.
 - **Se guardan:** cada usuario con cuenta conserva su árbol por partida, privado, como un solo documento, agrupando los cambios antes de guardar y con tope de tamaño. Sin cuenta, dura lo que dura la página.
-- **Partida con reloj en curso:** nadie puede analizarla. Solo se repasan las jugadas ya hechas.
+- **Partida con reloj en curso:** nadie puede analizarla (ni jugadores ni espectadores). Solo se repasan las jugadas ya hechas. El botón de análisis aparece recién al terminar la partida.
 - **Partida por correspondencia en curso:** se puede abrir aparte un tablero de análisis. Nada de lo que se mueva ahí se envía a la partida.
 
 ## Torneos

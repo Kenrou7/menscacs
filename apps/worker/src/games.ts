@@ -3,7 +3,7 @@ import { randomToken } from './crypto';
 import type { Deps, Env } from './env';
 import { USER_HEADER, type CreateBody, type DeclineBody, type JoinBody } from './game/room';
 import { jsonNoStore } from './http';
-import { addToLobby, removeFromLobby } from './lobby/routes';
+import { addToLobby, removeFromLobby, startInLobby } from './lobby/routes';
 import { readJson, sameOrigin } from './request';
 import { sessionUser } from './sessions';
 import { findUserByUsername, type UserProfile } from './users';
@@ -104,7 +104,8 @@ async function joinGame(id: string, request: Request, env: Env, deps: Deps): Pro
   if (player instanceof Response) return player;
   const reply = await callRoom(env, id, '/join', { method: 'POST', body: { userId: player.id, username: player.username } });
   if (!reply.ok) return failLive(reply.error);
-  await removeFromLobby(env, id);
+  if (reply.game.status === 'started') await startInLobby(env, reply.game);
+  else await removeFromLobby(env, id);
   return jsonNoStore({ ok: true, id, game: reply.game });
 }
 
