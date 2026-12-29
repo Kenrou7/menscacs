@@ -5,6 +5,7 @@ import {
   parseCreateGameRequest,
   validateUsername,
   type CreateGameRequest,
+  type HandicapConfig,
   type TimeControl,
 } from '@menscacs/core';
 import type { GameApiError } from '../game/api';
@@ -23,7 +24,8 @@ export type PlayMode = 'clock' | 'correspondence';
 /** Días por jugada que se ofrecen a un toque por correspondencia. */
 export const DAY_PRESETS: readonly number[] = [1, 2, 3, 5, 7, 14];
 
-export interface PlayFormState {
+/** Los campos del ritmo; el formulario de partidas y el de torneos los comparten. */
+export interface RhythmFields {
   mode: PlayMode;
   /** Días por jugada (texto, tal como se escribe); solo cuenta por correspondencia. */
   days: string;
@@ -32,10 +34,17 @@ export interface PlayFormState {
   /** Campos del ritmo personalizado (texto, tal como se escribe). */
   base: string;
   increment: string;
-  color: ColorChoice;
+}
+
+/** Los campos del handicap, también compartidos. */
+export interface HandicapFormFields {
   handicap: boolean;
   percent: string;
   elo: string;
+}
+
+export interface PlayFormState extends RhythmFields, HandicapFormFields {
+  color: ColorChoice;
   invite: InviteChoice;
   /** Nombre del rival, tal como se escribe; solo cuenta con `invite: 'user'`. */
   opponent: string;
@@ -43,50 +52,58 @@ export interface PlayFormState {
 
 const DEFAULT_PRESET = CLOCK_PRESETS.findIndex((p) => p.baseMinutes === 5 && p.incrementSeconds === 0);
 
-export const INITIAL_FORM: PlayFormState = {
+export const INITIAL_RHYTHM: RhythmFields = {
   mode: 'clock',
   days: '3',
   preset: DEFAULT_PRESET,
   base: '5',
   increment: '0',
-  color: 'random',
+};
+
+export const INITIAL_HANDICAP: HandicapFormFields = {
   handicap: false,
   percent: String(DEFAULT_HANDICAP.percentPerStep),
   elo: String(DEFAULT_HANDICAP.eloPerStep),
+};
+
+export const INITIAL_FORM: PlayFormState = {
+  ...INITIAL_RHYTHM,
+  ...INITIAL_HANDICAP,
+  color: 'random',
   invite: 'link',
   opponent: '',
 };
 
 /** Al elegir un ritmo habitual, los campos personalizados parten de él. */
-export function selectPreset(form: PlayFormState, index: number): PlayFormState {
+export function selectPreset<T extends RhythmFields>(form: T, index: number): T {
   const preset = CLOCK_PRESETS[index];
   if (!preset) return form;
   return { ...form, preset: index, base: String(preset.baseMinutes), increment: String(preset.incrementSeconds) };
 }
 
-export const selectMode = (form: PlayFormState, mode: PlayMode): PlayFormState => ({ ...form, mode });
+export const selectMode = <T extends RhythmFields>(form: T, mode: PlayMode): T => ({ ...form, mode });
 
-export const selectDays = (form: PlayFormState, days: number): PlayFormState => ({ ...form, days: String(days) });
+export const selectDays = <T extends RhythmFields>(form: T, days: number): T => ({ ...form, days: String(days) });
 
-export const selectCustom = (form: PlayFormState): PlayFormState => ({ ...form, preset: null });
+export const selectCustom = <T extends RhythmFields>(form: T): T => ({ ...form, preset: null });
 
 /** Solo enteros escritos con dígitos: "5", no "5.5", "1e1" ni " 5". */
-function wholeNumber(text: string): number | null {
+export function wholeNumber(text: string): number | null {
   return /^\d{1,9}$/.test(text.trim()) ? Number(text.trim()) : null;
 }
 
-function inRange(value: number | null, min: number, max: number): value is number {
+export function inRange(value: number | null, min: number, max: number): value is number {
   return value !== null && value >= min && value <= max;
 }
 
-const daysOf = (form: PlayFormState): number | null => {
+const daysOf = (form: RhythmFields): number | null => {
   const days = wholeNumber(form.days);
   const { min, max } = TIME_CONTROL_LIMITS.daysPerMove;
   return inRange(days, min, max) ? days : null;
 };
 
 /** El ritmo elegido, o `null` si el personalizado todavía no es válido. */
-export function selectedTimeControl(form: PlayFormState): TimeControl | null {
+export function selectedTimeControl(form: RhythmFields): TimeControl | null {
   if (form.mode === 'correspondence') {
     const days = daysOf(form);
     return days === null ? null : { kind: 'correspondence', daysPerMove: days };
@@ -103,7 +120,8 @@ export function selectedTimeControl(form: PlayFormState): TimeControl | null {
   return { kind: 'clock', baseMinutes: base, incrementSeconds: increment };
 }
 
-function rhythmErrors(form: PlayFormState): FormErrors {
+/** Errores del ritmo y del handicap por campo (los dos formularios los validan igual). */
+export function rhythmErrors(form: RhythmFields & HandicapFormFields): FormErrors {
   const errors: FormErrors = {};
   if (form.mode === 'correspondence') {
     if (daysOf(form) === null) errors.days = 'play.error.days';
@@ -121,6 +139,13 @@ function rhythmErrors(form: PlayFormState): FormErrors {
     if (!inRange(wholeNumber(form.elo), 1, 999_999_999)) errors.elo = 'play.error.elo';
   }
   return errors;
+}
+
+/** El handicap tildado, o `null`; por correspondencia no hay, aunque haya quedado tildado antes de cambiar de modo. */
+export function handicapOf(form: RhythmFields & HandicapFormFields): HandicapConfig | null {
+  return form.handicap && form.mode === 'clock'
+    ? { percentPerStep: Number(form.percent.trim()), eloPerStep: Number(form.elo.trim()) }
+    : null;
 }
 
 function fieldErrors(form: PlayFormState): FormErrors {
@@ -152,15 +177,10 @@ export function buildCreateRequest(form: PlayFormState): BuildResult {
   const errors = fieldErrors(form);
   const timeControl = selectedTimeControl(form);
   if (Object.keys(errors).length > 0 || !timeControl) return { ok: false, errors };
-  // Por correspondencia no hay handicap, aunque haya quedado tildado antes de cambiar de modo.
-  const handicap =
-    form.handicap && form.mode === 'clock'
-      ? { percentPerStep: Number(form.percent.trim()), eloPerStep: Number(form.elo.trim()) }
-      : null;
   const parsed = parseCreateGameRequest({
     timeControl,
     color: form.color,
-    handicap,
+    handicap: handicapOf(form),
     listed: form.invite === 'listed',
     ...(form.invite === 'user' ? { opponent: form.opponent.trim() } : {}),
   });

@@ -1,18 +1,9 @@
 import { useState } from 'react';
 import type { LiveGameView } from '@menscacs/core';
+import { copyText } from '../components/clipboard';
 import { useI18n, type MessageKey } from '../i18n';
 import { SummaryList } from './SummaryList';
 import { creatorOf } from './summary';
-
-/** Pega el texto en el portapapeles; `false` si el navegador no lo permite. */
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /** Vista del creador: el link para compartir y el resumen mientras espera rival. */
 export function HostView({ view }: { view: LiveGameView }) {

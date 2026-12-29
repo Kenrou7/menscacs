@@ -1,12 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from '../components/Link';
 import { createGame } from '../game/api';
 import { useI18n, type MessageKey } from '../i18n';
 import { OpenGames } from '../lobby/OpenGames';
 import { navigate } from '../router/navigation';
 import { browserFetch } from '../session/api';
-import { loginPath, onboardingPath } from '../session/returnTo';
-import { useSession } from '../session/useSession';
+import { NamedUserGate } from '../session/NamedUserGate';
 import { HandicapFields } from './HandicapFields';
 import { TimePicker } from './TimePicker';
 import { InviteFields } from './InviteFields';
@@ -79,36 +77,15 @@ function PlayForm() {
   );
 }
 
-function Notice({ text, to, action }: { text: MessageKey; to: string; action: MessageKey }) {
-  const { t } = useI18n();
-  return (
-    <>
-      <p>{t(text)}</p>
-      <div className="actions">
-        <Link to={to} className="button">
-          {t(action)}
-        </Link>
-      </div>
-    </>
-  );
-}
-
 /** `/play`: crear una partida, con reloj o por correspondencia, y obtener el link de invitación. */
 export function PlayPage() {
   const { t } = useI18n();
-  const session = useSession();
-
-  let body;
-  if (session.status === 'loading') body = <p role="status">{t('session.loading')}</p>;
-  else if (session.status === 'error') body = <p role="alert">{t('session.loadError')}</p>;
-  else if (!session.info.user) body = <Notice text="play.needLogin" to={loginPath('/play')} action="nav.login" />;
-  else if (!session.info.user.username) body = <Notice text="play.needName" to={onboardingPath('/play')} action="nav.chooseName" />;
-  else body = <PlayForm />;
-
   return (
     <>
       <h1>{t('page.play.title')}</h1>
-      {body}
+      <NamedUserGate here="/play" needLogin="play.needLogin" needName="play.needName">
+        <PlayForm />
+      </NamedUserGate>
       <OpenGames />
     </>
   );

@@ -22,7 +22,7 @@ export interface CreateGameRequest {
   listed: boolean;
 }
 
-function asRecord(value: unknown): Record<string, unknown> | null {
+export function asRecord(value: unknown): Record<string, unknown> | null {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : null;
@@ -79,7 +79,7 @@ function timeControlCandidate(record: Record<string, unknown>): TimeControl | nu
   return null;
 }
 
-function parseTimeControl(value: unknown): LiveParse<TimeControl> {
+export function parseTimeControl(value: unknown): LiveParse<TimeControl> {
   const record = asRecord(value);
   const candidate = record && timeControlCandidate(record);
   if (!candidate) return { ok: false, error: 'invalid_time_control' };
@@ -91,7 +91,7 @@ function parseTimeControl(value: unknown): LiveParse<TimeControl> {
   }
 }
 
-function parseHandicap(value: unknown): LiveParse<HandicapConfig | null> {
+export function parseHandicap(value: unknown): LiveParse<HandicapConfig | null> {
   if (value === undefined || value === null) return { ok: true, value: null };
   const record = asRecord(value);
   if (!record || typeof record.percentPerStep !== 'number' || typeof record.eloPerStep !== 'number') {

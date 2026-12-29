@@ -6,6 +6,9 @@ import { GamePage } from '../game/GamePage';
 import { PlayerPage } from '../player/PlayerPage';
 import { PlayPage } from '../play/PlayPage';
 import { AnalysisPage } from '../analysis/AnalysisPage';
+import { NewTournamentPage } from '../tournament/NewTournamentPage';
+import { TournamentPage } from '../tournament/TournamentPage';
+import { TournamentsPage } from '../tournament/TournamentsPage';
 import { FreeBoard } from './FreeBoard';
 import { Home } from './Home';
 import { Login } from './Login';
@@ -31,9 +34,9 @@ export const PAGES: Record<RouteName, Page> = {
   game: { titleKey: 'page.game.title', element: <GamePage /> },
   analysis: { titleKey: 'page.analysis.title', element: <AnalysisPage /> },
   board: { titleKey: 'page.board.title', element: <FreeBoard /> },
-  tournaments: placeholder('page.tournaments.title'),
-  tournamentNew: placeholder('page.tournamentNew.title'),
-  tournament: placeholder('page.tournament.title'),
+  tournaments: { titleKey: 'page.tournaments.title', element: <TournamentsPage /> },
+  tournamentNew: { titleKey: 'page.tournamentNew.title', element: <NewTournamentPage /> },
+  tournament: { titleKey: 'page.tournament.title', element: <TournamentPage /> },
   player: { titleKey: 'page.player.title', element: <PlayerPage /> },
   settings: { titleKey: 'page.settings.title', element: <Settings /> },
   login: { titleKey: 'page.login.title', element: <Login /> },

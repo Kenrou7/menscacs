@@ -1,16 +1,16 @@
 import { useId } from 'react';
 import { useI18n } from '../i18n';
 import { NumberField } from './NumberField';
-import type { FormErrors, PlayFormState } from './form';
+import type { FormErrors, HandicapFormFields } from './form';
 
-interface HandicapFieldsProps {
-  form: PlayFormState;
+interface HandicapFieldsProps<T extends HandicapFormFields> {
+  form: T;
   errors: FormErrors;
-  onChange: (form: PlayFormState) => void;
+  onChange: (form: T) => void;
 }
 
 /** Handicap de tiempo: apagado por defecto; al activarlo se proponen 20% cada 200 puntos, editables. */
-export function HandicapFields({ form, errors, onChange }: HandicapFieldsProps) {
+export function HandicapFields<T extends HandicapFormFields>({ form, errors, onChange }: HandicapFieldsProps<T>) {
   const { t } = useI18n();
   const helpId = useId();
   return (
