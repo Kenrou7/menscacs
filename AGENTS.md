@@ -122,6 +122,9 @@ Ejemplos con base de 5 min y valores por defecto (son tests obligatorios):
 - **Americano con cantidad impar:** el que descansa no suma.
 - **Retiros:** en suizo no se lo empareja más. En americano, si jugó al menos la mitad, pierde las que faltan; si no, se anulan las suyas en la tabla, pero siguen registradas.
 - **Desempates:** americano, resultado entre ellos y después Sonneborn-Berger. Suizo, Buchholz y después Sonneborn-Berger. Si sigue la igualdad, comparten puesto.
+- **Americano** *(supuesto)*: tablas de Berger; cada jugador queda con blancas y negras a lo sumo a uno de diferencia, y la segunda vuelta repite la primera con colores invertidos. Empates en el orden inicial: por orden de inscripción.
+- **Suizo** *(supuesto)*: ronda 1, mitad superior contra inferior por orden inicial. Después, por puntaje y orden inicial, buscando rival lo más cerca posible; el libre es el de menos puntaje (y peor orden) que no lo tuvo. Recibe blancas quien tiene menos blancas que negras, si no quien jugó la última con negras. Si no hay emparejamiento perfecto, se aflojan las reglas en este orden: 1) colores (nadie con 3 seguidos del mismo ni más de 2 de diferencia), 2) libre repetido, 3) rivales repetidos (los que menos se enfrentaron).
+- **Desempates** *(supuesto)*: "resultado entre ellos" son los puntos en las partidas entre todos los empatados en puntos. En Buchholz y Sonneborn-Berger el libre suma 0. Las partidas que pierde un retirado en americano cuentan como resultado normal. Un retirado anulado queda al final de la tabla, sin puntos.
 - **Correcciones:** el organizador puede corregir un resultado; queda registrado quién, cuándo y qué cambió. No rehace rondas ya emparejadas.
 
 ## Interfaz
