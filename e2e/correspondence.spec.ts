@@ -59,7 +59,8 @@ test('por correspondencia: se confirma la jugada antes de enviarla y el rival ve
   // En la de blancas le toca al rival; y la partida no figura en la lista de en curso.
   await white.page.goto('/');
   await expect(white.page.getByTestId('correspondence-turn')).toHaveText('Le toca al rival');
-  await expect(white.page.getByTestId('live-game')).toHaveCount(0);
+  // Otras pruebas corren a la vez con partidas en curso: se mira solo esta.
+  await expect(white.page.locator(`[data-testid="live-game"] a[href="/game/${id}"]`)).toHaveCount(0);
 
   for (const seat of [white, black]) await seat.context.close();
 });
