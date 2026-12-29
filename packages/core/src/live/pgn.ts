@@ -1,3 +1,4 @@
+import type { TimeControl } from '../clock/time-control';
 import type { LiveGameView } from './types';
 
 /** Largo máximo de las líneas de jugadas; el estándar PGN pide 80 como tope. */
@@ -32,6 +33,11 @@ function clk(ms: number): string {
   return `${hours}:${String(minutes).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 
+/** `-` en correspondencia: el estándar no tiene una forma para días por jugada. */
+function timeControlTag(timeControl: TimeControl): string {
+  return timeControl.kind === 'clock' ? `${timeControl.baseMinutes * 60}+${timeControl.incrementSeconds}` : '-';
+}
+
 /** Corta en líneas de hasta `MAX_LINE` caracteres sin partir ningún token. */
 function wrap(tokens: readonly string[]): string {
   const lines: string[] = [];
@@ -54,7 +60,6 @@ function wrap(tokens: readonly string[]): string {
  */
 export function gamePgn(view: LiveGameView, options: { site: string }): string {
   const result = pgnResult(view);
-  const { baseMinutes, incrementSeconds } = view.timeControl;
   const headers: [string, string][] = [
     ['Event', 'Menscacs'],
     ['Site', options.site],
@@ -66,15 +71,16 @@ export function gamePgn(view: LiveGameView, options: { site: string }): string {
   ];
   if (view.players.white) headers.push(['WhiteElo', String(view.players.white.elo)]);
   if (view.players.black) headers.push(['BlackElo', String(view.players.black.elo)]);
-  headers.push(['TimeControl', `${baseMinutes * 60}+${incrementSeconds}`], ['Termination', termination(view)]);
+  headers.push(['TimeControl', timeControlTag(view.timeControl)], ['Termination', termination(view)]);
 
+  const withClock = view.timeControl.kind === 'clock';
   const tokens: string[] = [];
   view.moves.forEach((move, index) => {
     const number = Math.floor(index / 2) + 1;
     // Tras un comentario las negras repiten el número (`1...`), como exportan los demás sitios.
     // Número, jugada y reloj van juntos para que un corte de línea no los separe.
     const prefix = index % 2 === 0 ? `${number}.` : `${number}...`;
-    tokens.push(`${prefix} ${move.san} {[%clk ${clk(move.clockMs)}]}`);
+    tokens.push(withClock ? `${prefix} ${move.san} {[%clk ${clk(move.clockMs)}]}` : `${prefix} ${move.san}`);
   });
   tokens.push(result);
 

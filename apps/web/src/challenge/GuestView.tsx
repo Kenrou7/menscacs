@@ -62,12 +62,12 @@ export function GuestView({ view, user }: { view: LiveGameView; user: SessionInf
       <h1>{t(view.invitee ? 'challenge.guest.titleChallenged' : 'challenge.guest.title')}</h1>
       <section className="card">
         <SummaryList
-          label={summary.label}
+          timeControl={summary.timeControl}
           category={summary.category}
           color={summary.guestColor}
           handicap={summary.handicap}
           creator={summary.creator}
-          times={{ you: summary.times.guest, creator: summary.times.creator }}
+          times={summary.times && { you: summary.times.guest, creator: summary.times.creator }}
         />
         {approximate && <p className="hint">{t('challenge.summary.eloNote')}</p>}
         {role === 'other' && <p>{t('challenge.invitedOnly', { name: view.invitee ?? '' })}</p>}

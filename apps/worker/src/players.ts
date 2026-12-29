@@ -4,12 +4,12 @@ import {
   PLAYER_GAMES_PAGE_SIZE,
   resolveDeclaredElo,
   type Color,
-  type ClockControl,
   type PlayerErrorCode,
   type PlayerGameEntry,
   type PlayerGamesPage,
   type PlayerGamesQuery,
   type TimeCategory,
+  type TimeControl,
 } from '@menscacs/core';
 import type { Env } from './env';
 import { jsonNoStore } from './http';
@@ -67,7 +67,7 @@ function toEntry(row: GameRow, userId: string): PlayerGameEntry {
       : { username: row.white_name, elo: row.white_elo },
     elo: mine ? row.white_elo : row.black_elo,
     category: row.category,
-    timeControl: JSON.parse(row.time_control) as ClockControl,
+    timeControl: JSON.parse(row.time_control) as TimeControl,
     status: row.status,
     winner: row.winner,
     reason: row.reason,

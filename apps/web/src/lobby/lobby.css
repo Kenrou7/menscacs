@@ -60,3 +60,20 @@
   border-radius: 0.375rem;
   font-weight: 700;
 }
+
+/* "Te toca": texto más borde grueso, no solo color. */
+.turn-tag {
+  padding: 0.125rem 0.5rem;
+  border: 2px solid var(--border-strong);
+  border-radius: 0.375rem;
+}
+
+.turn-tag-mine {
+  border-color: var(--fg);
+  font-weight: 700;
+}
+
+.open-game[data-my-turn='true'] {
+  border-left: 4px solid var(--fg);
+  padding-left: 0.5rem;
+}

@@ -1,5 +1,6 @@
 import { Link } from '../components/Link';
 import { useI18n } from '../i18n';
+import { CorrespondenceGames } from '../lobby/CorrespondenceGames';
 import { LiveGames } from '../lobby/LiveGames';
 
 export function Home() {
@@ -16,6 +17,7 @@ export function Home() {
           {t('nav.tournaments')}
         </Link>
       </div>
+      <CorrespondenceGames />
       <LiveGames />
     </>
   );

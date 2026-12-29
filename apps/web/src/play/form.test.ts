@@ -1,15 +1,18 @@
 import { CLOCK_PRESETS } from '@menscacs/core';
 import { describe, expect, it } from 'vitest';
 import {
+  DAY_PRESETS,
   INITIAL_FORM,
   buildCreateRequest,
-  clockLabel,
   createErrorKey,
   selectCustom,
+  selectDays,
+  selectMode,
   selectPreset,
   selectedTimeControl,
   type PlayFormState,
 } from './form';
+import { clockLabel } from './rhythm';
 
 const custom = (patch: Partial<PlayFormState>): PlayFormState => ({ ...selectCustom(INITIAL_FORM), ...patch });
 
@@ -112,6 +115,47 @@ describe('ritmo personalizado', () => {
 
   it('los errores del personalizado no se muestran con un ritmo habitual elegido', () => {
     expect(buildCreateRequest({ ...INITIAL_FORM, base: 'xx' }).ok).toBe(true);
+  });
+});
+
+describe('por correspondencia', () => {
+  const byMail = (patch: Partial<PlayFormState> = {}): PlayFormState => ({ ...selectMode(INITIAL_FORM, 'correspondence'), ...patch });
+
+  it('parte en 3 días por jugada, sin handicap', () => {
+    expect(INITIAL_FORM.days).toBe('3');
+    expect(buildCreateRequest(byMail())).toEqual({
+      ok: true,
+      value: { timeControl: { kind: 'correspondence', daysPerMove: 3 }, color: 'random', handicap: null, opponent: null, listed: false },
+    });
+  });
+
+  it('cada atajo de días se manda tal cual', () => {
+    for (const days of DAY_PRESETS) {
+      const result = buildCreateRequest(selectDays(byMail(), days));
+      expect(result.ok && result.value.timeControl).toEqual({ kind: 'correspondence', daysPerMove: days });
+    }
+  });
+
+  it('acepta 1 y 14 y rechaza lo demás con su mensaje', () => {
+    expect(buildCreateRequest(byMail({ days: '1' })).ok).toBe(true);
+    expect(buildCreateRequest(byMail({ days: '14' })).ok).toBe(true);
+    for (const days of ['0', '15', '1.5', '', 'x', '-2']) {
+      expect(buildCreateRequest(byMail({ days })), days).toEqual({ ok: false, errors: { days: 'play.error.days' } });
+    }
+  });
+
+  it('ignora el handicap y los campos del reloj aunque estén mal', () => {
+    const result = buildCreateRequest(byMail({ handicap: true, percent: 'x', base: 'x', preset: null }));
+    expect(result.ok && result.value.handicap).toBeNull();
+  });
+
+  it('con reloj los días no se validan', () => {
+    expect(buildCreateRequest({ ...INITIAL_FORM, days: '99' }).ok).toBe(true);
+  });
+
+  it('se puede desafiar por nombre y publicar como con reloj', () => {
+    const result = buildCreateRequest(byMail({ invite: 'user', opponent: 'beto' }));
+    expect(result.ok && result.value.opponent).toBe('beto');
   });
 });
 

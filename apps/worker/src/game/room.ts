@@ -1,5 +1,6 @@
 import {
   applyAction,
+  correspondenceEntryOf,
   createLiveGame,
   declineLiveGame,
   joinLiveGame,
@@ -8,17 +9,17 @@ import {
   rematchOffer,
   settle,
   viewOf,
-  type ClockControl,
   type Color,
   type HandicapConfig,
   type LiveErrorCode,
   type LiveGameState,
   type LiveInvitee,
   type ServerMessage,
+  type TimeControl,
 } from '@menscacs/core';
 import { defaultDeps, type Deps, type Env } from '../env';
 import { json } from '../http';
-import { endInLobby } from '../lobby/routes';
+import { endInLobby, setCorrespondenceInLobby } from '../lobby/routes';
 import { declaredElos, recordGame } from './record';
 
 /** Header interno: lo fija el Worker a partir de la sesión; el del cliente se descarta. */
@@ -31,7 +32,7 @@ const STATE_KEY = 'game';
 
 export interface CreateBody {
   id: string;
-  timeControl: ClockControl;
+  timeControl: TimeControl;
   handicap: HandicapConfig | null;
   creator: { userId: string; username: string };
   creatorColor: Color;
@@ -240,7 +241,20 @@ export class GameRoom {
   private async commit(state: LiveGameState, now: number): Promise<void> {
     await this.ctx.storage.put(STATE_KEY, state);
     this.broadcast(state, now);
+    await this.notifyCorrespondence(state);
     await this.afterChange(state, now);
+  }
+
+  /** Cada partida por correspondencia en curso le avisa al lobby de quién tiene el turno y hasta cuándo. */
+  private async notifyCorrespondence(state: LiveGameState): Promise<void> {
+    const entry = correspondenceEntryOf(state);
+    if (!entry) return;
+    try {
+      await setCorrespondenceInLobby(this.env, entry);
+    } catch (error) {
+      // La jugada ya se guardó: el próximo cambio de turno vuelve a avisar.
+      console.error('game: no se pudo avisar al lobby del turno', state.id, error);
+    }
   }
 
   private async afterChange(state: LiveGameState, now: number): Promise<void> {

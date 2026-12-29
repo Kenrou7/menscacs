@@ -41,7 +41,8 @@ export function LobbyProvider({ children }: { children: ReactNode }) {
       timers: browserTimers,
       parse: parseLobbyMessage,
       onStatus: setStatus,
-      onMessage: ({ open, incoming, outgoing, live }) => setView({ open, incoming, outgoing, live }),
+      onMessage: ({ open, incoming, outgoing, live, correspondence }) =>
+        setView({ open, incoming, outgoing, live, correspondence }),
     });
     return () => {
       connection.close();

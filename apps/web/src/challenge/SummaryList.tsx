@@ -1,21 +1,23 @@
-import type { Color, HandicapConfig, TimeCategory } from '@menscacs/core';
+import type { Color, HandicapConfig, TimeCategory, TimeControl } from '@menscacs/core';
 import { formatClock } from '../game/clockDisplay';
 import { useI18n } from '../i18n';
+import { rhythmLabel } from '../play/rhythm';
 
 interface SummaryListProps {
-  label: string;
+  timeControl: TimeControl;
   category: TimeCategory;
   color: Color;
   handicap: HandicapConfig | null;
   /** Quién invita: solo lo ve el invitado. */
   creator?: { username: string; elo: number };
-  /** Tiempo inicial de cada uno, en ms: solo lo ve el invitado. */
-  times?: { you: number; creator: number };
+  /** Tiempo inicial de cada uno, en ms: solo lo ve el invitado, y no por correspondencia. */
+  times?: { you: number; creator: number } | null;
 }
 
 /** Lo que se acordó para la partida: ritmo, color, tiempos y handicap. */
-export function SummaryList({ label, category, color, handicap, creator, times }: SummaryListProps) {
+export function SummaryList({ timeControl, category, color, handicap, creator, times }: SummaryListProps) {
   const { t } = useI18n();
+  const label = rhythmLabel(timeControl, t);
   return (
     <dl className="summary">
       <dt>{t('challenge.summary.rhythm')}</dt>

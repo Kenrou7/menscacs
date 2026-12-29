@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link } from '../components/Link';
 import { declineGame } from '../game/api';
 import { useI18n } from '../i18n';
-import { clockLabel } from '../play/form';
+import { rhythmLabel } from '../play/rhythm';
 import { matchRoute } from '../router/routes';
 import { browserFetch } from '../session/api';
 import { useLobby } from './LobbyProvider';
@@ -28,7 +28,7 @@ function Challenge({ entry }: { entry: PublicLobbyEntry }) {
       <p>
         {t('notice.challenge', {
           name: entry.creator.username,
-          label: clockLabel(entry.timeControl),
+          label: rhythmLabel(entry.timeControl, t),
           category: t(`category.${entry.category}`),
         })}
       </p>

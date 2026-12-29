@@ -9,8 +9,15 @@ export function colorOf(view: LiveGameView, username: string | null): Color | nu
   return null;
 }
 
-/** El análisis se ofrece recién cuando la partida terminó; antes, nadie (ni jugadores ni espectadores). */
-export const canAnalyze = (view: LiveGameView): boolean => view.status === 'finished';
+/** Una partida por correspondencia empezada se puede analizar aparte: nada de lo que se mueva ahí llega a la partida. */
+export const isOngoingCorrespondence = (view: LiveGameView): boolean =>
+  view.status === 'started' && view.timeControl.kind === 'correspondence';
+
+/**
+ * El análisis se ofrece cuando la partida terminó y, por correspondencia, también en curso.
+ * Con reloj en curso, nadie (ni jugadores ni espectadores).
+ */
+export const canAnalyze = (view: LiveGameView): boolean => view.status === 'finished' || isOngoingCorrespondence(view);
 
 /** La revancha se ofrece a quien jugó, al terminar o anularse la partida (el servidor lo vuelve a validar). */
 export const canRematch = (view: LiveGameView, mine: Color | null): boolean =>

@@ -1,7 +1,7 @@
 import type { PlayerGameEntry } from '@menscacs/core';
 import { Link } from '../components/Link';
 import { useI18n } from '../i18n';
-import { clockLabel } from '../play/form';
+import { rhythmLabel } from '../play/rhythm';
 import { formatEndedAt, outcomeKey, reasonKey } from './history';
 
 /** Una partida del historial, vista desde el jugador del perfil. Nada depende solo del color. */
@@ -20,7 +20,7 @@ export function GameRow({ entry }: { entry: PlayerGameEntry }) {
           {t('player.game.opponentElo', { elo: entry.opponent.elo })} · {t(entry.color === 'white' ? 'player.game.white' : 'player.game.black')}
         </p>
         <p className="hint">
-          {clockLabel(entry.timeControl)} · {t(`category.${entry.category}`)} · {t('player.game.moves', { count: entry.moveCount })} ·{' '}
+          {rhythmLabel(entry.timeControl, t)} · {t(`category.${entry.category}`)} · {t('player.game.moves', { count: entry.moveCount })} ·{' '}
           {formatEndedAt(entry.endedAt, locale)}
         </p>
       </div>

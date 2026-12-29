@@ -10,17 +10,20 @@ import { Link } from '../components/Link';
 import { useI18n } from '../i18n';
 import { SoundToggle } from '../sound/SoundToggle';
 import { GameSounds } from '../sound/GameSounds';
-import { canAnalyze, canRematch, controlsFor } from './actions';
+import { canAnalyze, canRematch, controlsFor, isOngoingCorrespondence } from './actions';
 import { ConnectionBanner } from './ConnectionBanner';
 import { FirstMoveNotice } from './FirstMoveNotice';
 import { GameActions } from './GameActions';
 import { GameClock } from './GameClock';
+import { GameDeadline } from './GameDeadline';
+import { MoveConfirm } from './MoveConfirm';
 import { MoveList } from './MoveList';
 import { RematchButton } from './RematchButton';
 import { viewIndex, type Viewing } from './replay';
 import { errorKey, statusKey } from './status';
 import type { LiveGame, Snapshot } from './useLiveGame';
 import { usePremove } from './usePremove';
+import { useTentativeMove } from './useTentativeMove';
 import './game.css';
 
 interface GameScreenProps {
@@ -45,7 +48,6 @@ export function GameScreen({ snapshot, mine, live }: GameScreenProps) {
   const strips = stripColors(orientation);
 
   const shown = viewing === null ? positions.at(-1) : positions[viewing];
-  const fen = viewing === null ? view.fen : (shown?.fen ?? view.fen);
   const shownMove = view.moves[viewIndex(viewing, total) - 1];
 
   function sendMove(move: MoveRequest): void {
@@ -54,13 +56,24 @@ export function GameScreen({ snapshot, mine, live }: GameScreenProps) {
     setOfferDraw(false);
   }
 
+  const correspondence = view.timeControl.kind === 'correspondence';
   const early = usePremove({ view, mine, reviewing, pending: live.pending, controls, sendMove });
-  const onMove = controls.canMove ? sendMove : early.set;
+  const confirming = useTentativeMove({ view, enabled: correspondence && controls.canMove, sendMove });
+  const { tentative } = confirming;
+  const onMove = controls.canMove ? (correspondence ? confirming.propose : sendMove) : early.set;
+  // Con una jugada tentativa se ve la posición que quedaría, no la real.
+  const board = tentative
+    ? { fen: tentative.fen, lastMove: tentative.lastMove, check: tentative.check }
+    : {
+        fen: viewing === null ? view.fen : (shown?.fen ?? view.fen),
+        lastMove: shown?.lastMove,
+        check: viewing === null ? view.isCheck : (shown?.check ?? false),
+      };
 
   function strip(color: Color) {
     return (
       <PlayerStrip color={color} player={view.players[color] ?? undefined}>
-        <GameClock snapshot={snapshot} color={color} />
+        {correspondence ? <GameDeadline snapshot={snapshot} color={color} /> : <GameClock snapshot={snapshot} color={color} />}
       </PlayerStrip>
     );
   }
@@ -93,6 +106,14 @@ export function GameScreen({ snapshot, mine, live }: GameScreenProps) {
             </button>
           </div>
         )}
+        {tentative && (
+          <MoveConfirm
+            tentative={tentative}
+            disabled={live.pending}
+            onConfirm={confirming.confirm}
+            onCancel={confirming.cancel}
+          />
+        )}
         {reviewing && (
           <div className="notice" data-testid="review-notice">
             <p>{t('game.review.notice')}</p>
@@ -105,12 +126,12 @@ export function GameScreen({ snapshot, mine, live }: GameScreenProps) {
       <div className="game-board">
         {strip(strips.top)}
         <Board
-          fen={fen}
+          fen={board.fen}
           orientation={orientation}
           legalMoves={early.legalMoves}
-          {...(shown?.lastMove ? { lastMove: shown.lastMove } : {})}
-          check={viewing === null ? view.isCheck : (shown?.check ?? false)}
-          interactive={(controls.canMove && !live.pending) || early.canPremove}
+          {...(board.lastMove ? { lastMove: board.lastMove } : {})}
+          check={board.check}
+          interactive={(controls.canMove && !live.pending && !tentative) || early.canPremove}
           onMove={onMove}
           {...(early.premove ? { premove: early.premove } : {})}
           onCancelPremove={early.cancel}
@@ -126,8 +147,13 @@ export function GameScreen({ snapshot, mine, live }: GameScreenProps) {
           <SoundToggle />
           {canRematch(view, mine) && <RematchButton gameId={view.id} />}
           {canAnalyze(view) && (
-            <Link to={`/game/${encodeURIComponent(view.id)}/analysis`} className="button secondary" data-testid="analysis-link">
-              {t('game.analysis.link')}
+            <Link
+              to={`/game/${encodeURIComponent(view.id)}/analysis`}
+              className="button secondary"
+              data-testid="analysis-link"
+              {...(isOngoingCorrespondence(view) ? { target: '_blank', rel: 'noopener' } : {})}
+            >
+              {t(isOngoingCorrespondence(view) ? 'game.analysis.aside' : 'game.analysis.link')}
             </Link>
           )}
         </div>

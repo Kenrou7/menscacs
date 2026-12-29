@@ -27,7 +27,14 @@ export function usePremove({ view, mine, reviewing, pending, controls, sendMove 
   // Si termina la partida o se pasa a repasar, la jugada anticipada se pierde (ajuste durante el render).
   if (premove && (view.status !== 'started' || reviewing)) setPremove(null);
 
-  const canPremove = mine !== null && view.status === 'started' && view.turn !== mine && !reviewing && !pending;
+  // Por correspondencia no hay premove: las jugadas se confirman una a una y el rival tarda días.
+  const canPremove =
+    view.timeControl.kind === 'clock' &&
+    mine !== null &&
+    view.status === 'started' &&
+    view.turn !== mine &&
+    !reviewing &&
+    !pending;
   const legalMoves = useMemo<LegalMove[]>(() => {
     if (controls.canMove) return Game.fromFen(view.fen).legalMoves();
     return canPremove ? premoveCandidates(view.fen, mine) : [];

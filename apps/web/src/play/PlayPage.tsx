@@ -65,7 +65,7 @@ function PlayForm() {
       <p className="lead">{t('play.intro')}</p>
       <TimePicker form={form} errors={errors} onChange={update} />
       <ColorPicker form={form} onChange={update} />
-      <HandicapFields form={form} errors={errors} onChange={update} />
+      {form.mode === 'clock' && <HandicapFields form={form} errors={errors} onChange={update} />}
       <InviteFields form={form} errors={errors} onChange={update} />
       {failure && (
         <p role="alert" className="error">
@@ -93,7 +93,7 @@ function Notice({ text, to, action }: { text: MessageKey; to: string; action: Me
   );
 }
 
-/** `/play`: crear una partida con reloj y obtener el link de invitación. */
+/** `/play`: crear una partida, con reloj o por correspondencia, y obtener el link de invitación. */
 export function PlayPage() {
   const { t } = useI18n();
   const session = useSession();

@@ -25,7 +25,7 @@ import { PlayerStrip } from '../board/PlayerStrip';
 import { stripColors } from '../board/strip';
 import { formatClock } from '../game/clockDisplay';
 import { resultKey } from '../game/status';
-import { clockLabel } from '../play/form';
+import { rhythmLabel } from '../play/rhythm';
 import { useI18n } from '../i18n';
 import { clocksAt } from './clocks';
 import { PgnExport } from './PgnExport';
@@ -118,7 +118,7 @@ export function AnalysisScreen({ view, mine, saved, storage }: AnalysisScreenPro
           </p>
         )}
         <p className="hint" data-testid="analysis-rhythm">
-          {t('analysis.rhythm', { label: clockLabel(view.timeControl) })}
+          {t('analysis.rhythm', { label: rhythmLabel(view.timeControl, t) })}
         </p>
       </div>
       <div className="game-board analysis-swipe" {...swipe}>

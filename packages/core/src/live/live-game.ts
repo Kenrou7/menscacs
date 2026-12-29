@@ -1,7 +1,15 @@
 import { createClock, flaggedColor, msUntilFlag, pressClock, startClock, stopClock } from '../clock/clock';
+import {
+  createCorrespondence,
+  expiredColor,
+  moveCorrespondence,
+  MS_PER_DAY,
+  startCorrespondence,
+  type CorrespondenceState,
+} from '../clock/correspondence';
 import { TimeControlError } from '../clock/errors';
 import { DEFAULT_ELO, startingTimes, validateHandicap, type HandicapConfig } from '../clock/handicap';
-import { categoryOf, validateTimeControl, type ClockControl } from '../clock/time-control';
+import { categoryOf, validateTimeControl, type TimeControl } from '../clock/time-control';
 import { GameRuleError } from '../game/errors';
 import type { Game } from '../game/game';
 import type { Color, GameResult } from '../game/types';
@@ -17,18 +25,20 @@ import {
 
 export function createLiveGame(params: {
   id: string;
-  timeControl: ClockControl;
+  timeControl: TimeControl;
   handicap: HandicapConfig | null;
   creator: { userId: string; username: string; elo?: number };
   creatorColor: Color;
   invitee?: LiveInvitee | null;
   now: number;
 }): LiveGameState {
-  if (params.timeControl.kind !== 'clock') {
-    throw new TimeControlError('invalid_base', 'Solo hay partidas con reloj');
-  }
   validateTimeControl(params.timeControl);
-  if (params.handicap !== null) validateHandicap(params.handicap);
+  if (params.handicap !== null) {
+    if (params.timeControl.kind === 'correspondence') {
+      throw new TimeControlError('invalid_handicap', 'No hay handicap por correspondencia');
+    }
+    validateHandicap(params.handicap);
+  }
   const { userId, username, elo = DEFAULT_ELO } = params.creator;
   const creator = { userId, username, elo };
   return {
@@ -75,27 +85,37 @@ export function joinLiveGame(
     white: { ...white, elo: eloOf(white.userId) },
     black: { ...black, elo: eloOf(black.userId) },
   };
+  const started = { ...state, status: 'started' as const, players, turnStartedAt: now, startedAt: now };
+  return { ok: true, state: startTiming(started, state.timeControl, now) };
+}
+
+/** Pone en marcha lo que mide el tiempo: el reloj o, en correspondencia, el plazo de blancas. */
+function startTiming(state: LiveGameState, timeControl: TimeControl, now: number): LiveGameState {
+  if (timeControl.kind === 'correspondence') {
+    const ms = timeControl.daysPerMove * MS_PER_DAY;
+    return {
+      ...state,
+      startingMs: { white: ms, black: ms },
+      clock: null,
+      firstMoveDeadline: null,
+      correspondence: startCorrespondence(createCorrespondence(timeControl.daysPerMove), 'white', now),
+    };
+  }
+  const { white, black } = state.players;
   const startingMs = startingTimes(
-    state.timeControl,
-    { white: players.white.elo, black: players.black.elo },
+    timeControl,
+    { white: white?.elo ?? DEFAULT_ELO, black: black?.elo ?? DEFAULT_ELO },
     state.handicap,
   );
   return {
-    ok: true,
-    state: {
-      ...state,
-      status: 'started',
-      players,
-      startingMs,
-      clock: createClock({
-        whiteMs: startingMs.white,
-        blackMs: startingMs.black,
-        incrementMs: state.timeControl.incrementSeconds * 1000,
-      }),
-      firstMoveDeadline: now + FIRST_MOVE_TIMEOUT_MS,
-      turnStartedAt: now,
-      startedAt: now,
-    },
+    ...state,
+    startingMs,
+    clock: createClock({
+      whiteMs: startingMs.white,
+      blackMs: startingMs.black,
+      incrementMs: timeControl.incrementSeconds * 1000,
+    }),
+    firstMoveDeadline: now + FIRST_MOVE_TIMEOUT_MS,
   };
 }
 
@@ -121,7 +141,9 @@ function finish(state: LiveGameState, result: GameResult, now: number): LiveGame
 
 /** Aplica lo que el paso del tiempo ya decidió: partida anulada o bandera caída. */
 export function settle(state: LiveGameState, now: number): { state: LiveGameState; changed: boolean } {
-  if (state.status !== 'started' || !state.clock) return { state, changed: false };
+  if (state.status !== 'started') return { state, changed: false };
+  if (state.correspondence) return settleCorrespondence(state, state.correspondence, now);
+  if (!state.clock) return { state, changed: false };
   if (state.moves.length === 0) {
     const deadline = state.firstMoveDeadline;
     if (deadline === null || now < deadline) return { state, changed: false };
@@ -137,6 +159,17 @@ export function settle(state: LiveGameState, now: number): { state: LiveGameStat
   return { state: finish(state, replay(state).flagFall(flagged), flagAt), changed: true };
 }
 
+/** Vencido el plazo pierde quien tenía el turno, aunque no se haya jugado nada: no se anula. */
+function settleCorrespondence(
+  state: LiveGameState,
+  plan: CorrespondenceState,
+  now: number,
+): { state: LiveGameState; changed: boolean } {
+  const expired = expiredColor(plan, now);
+  if (expired === null || plan.deadline === null) return { state, changed: false };
+  return { state: finish(state, replay(state).flagFall(expired), plan.deadline), changed: true };
+}
+
 const RULE_ERRORS: readonly string[] = [
   'illegal_move',
   'game_over',
@@ -150,6 +183,23 @@ function ruleError(error: unknown): LiveErrorCode {
   throw error;
 }
 
+/** Mueve el reloj o el plazo tras la jugada de `color`; `clockMs` es lo que le quedaba a quien movió. */
+function advanceTiming(
+  state: LiveGameState,
+  color: Color,
+  now: number,
+): { patch: Pick<LiveGameState, 'clock' | 'correspondence'>; clockMs: number } {
+  const plan = state.correspondence;
+  if (plan) {
+    const left = Math.max(0, (plan.deadline ?? now) - now);
+    return { patch: { clock: null, correspondence: moveCorrespondence(plan, now) }, clockMs: left };
+  }
+  if (!state.clock) throw new Error('applyMove: la partida empezada no tiene reloj');
+  // La primera jugada de blancas va sin reloj; el de negras corre desde que se hace.
+  const clock = state.moves.length === 0 ? startClock(state.clock, 'black', now) : pressClock(state.clock, now);
+  return { patch: { clock }, clockMs: clock.remainingMs[color] };
+}
+
 function applyMove(
   state: LiveGameState,
   game: Game,
@@ -157,24 +207,22 @@ function applyMove(
   action: Extract<LiveAction, { type: 'move' }>,
   now: number,
 ): LiveGameState {
-  if (!state.clock) throw new Error('applyMove: la partida empezada no tiene reloj');
   const input = action.promotion
     ? { from: action.from, to: action.to, promotion: action.promotion }
     : { from: action.from, to: action.to };
   const offerDraw = action.offerDraw === true;
   const record = game.move(input, { offerDraw });
-  // La primera jugada de blancas va sin reloj; el de negras corre desde que se hace.
-  const clock = state.moves.length === 0 ? startClock(state.clock, 'black', now) : pressClock(state.clock, now);
+  const timing = advanceTiming(state, color, now);
   const next: LiveGameState = {
     ...state,
-    clock,
+    ...timing.patch,
     moves: [
       ...state.moves,
       {
         san: record.san,
         uci: record.uci,
         offeredDraw: offerDraw,
-        clockMs: clock.remainingMs[color],
+        clockMs: timing.clockMs,
         spentMs: Math.max(0, now - state.turnStartedAt),
       },
     ],
@@ -225,6 +273,7 @@ export function applyAction(
 /** Instante en que hay que despertar al servidor; null si no hay nada pendiente. */
 export function nextDeadline(state: LiveGameState, now: number): number | null {
   if (state.status !== 'started') return null;
+  if (state.correspondence) return state.correspondence.deadline;
   if (state.firstMoveDeadline !== null) return state.firstMoveDeadline;
   if (!state.clock) return null;
   const left = msUntilFlag(state.clock, now);

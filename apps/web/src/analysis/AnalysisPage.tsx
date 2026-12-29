@@ -1,7 +1,7 @@
 import type { LiveGameView, SavedAnalysis } from '@menscacs/core';
 import { useEffect, useState } from 'react';
 import { Link } from '../components/Link';
-import { colorOf } from '../game/actions';
+import { canAnalyze, colorOf } from '../game/actions';
 import { fetchGame } from '../game/api';
 import { useI18n } from '../i18n';
 import { usePathname } from '../router/navigation';
@@ -10,6 +10,7 @@ import { browserFetch } from '../session/api';
 import { useSession } from '../session/useSession';
 import { fetchAnalysis } from './api';
 import { AnalysisScreen } from './AnalysisScreen';
+import type { StorageMode } from './SaveStatus';
 
 type Load = { state: 'loading' } | { state: 'notFound' } | { state: 'error' } | { state: 'ready'; view: LiveGameView };
 
@@ -53,7 +54,9 @@ function AnalysisLoader({ id }: { id: string }) {
   const session = useSession();
   const load = useGame(id);
   const username = session.status === 'ready' ? (session.info.user?.username ?? null) : null;
-  const saved = useSavedAnalysis(id, username !== null);
+  // Lo guardado y el guardado solo existen para partidas terminadas (las únicas que están en D1).
+  const finished = load.state === 'ready' && load.view.status === 'finished';
+  const saved = useSavedAnalysis(id, username !== null && finished);
 
   if (load.state === 'notFound') {
     return (
@@ -77,7 +80,7 @@ function AnalysisLoader({ id }: { id: string }) {
     );
   }
   // Se espera a la sesión para saber de qué lado se juega y no girar el tablero después.
-  if (load.state === 'loading' || session.status === 'loading' || (username !== null && saved.state === 'loading')) {
+  if (load.state === 'loading' || session.status === 'loading' || (username !== null && finished && saved.state === 'loading')) {
     return (
       <>
         <h1>{t('page.analysis.title')}</h1>
@@ -85,7 +88,7 @@ function AnalysisLoader({ id }: { id: string }) {
       </>
     );
   }
-  if (load.view.status !== 'finished') {
+  if (!canAnalyze(load.view)) {
     return (
       <>
         <h1>{t('page.analysis.title')}</h1>
@@ -98,16 +101,24 @@ function AnalysisLoader({ id }: { id: string }) {
       </>
     );
   }
-  // Si no se pudo traer lo guardado no se guarda nada: así no se pisa con un árbol vacío.
-  const storage = username === null ? 'memory' : saved.state === 'failed' ? 'unavailable' : 'account';
   return (
     <AnalysisScreen
       view={load.view}
       mine={colorOf(load.view, username)}
       saved={saved.state === 'ready' ? saved.saved : null}
-      storage={storage}
+      storage={storageMode(finished, username, saved)}
     />
   );
+}
+
+/**
+ * Dónde queda lo que se analice. Una partida en curso no se guarda en la cuenta (nada de lo que se
+ * mueva ahí se envía a la partida); si no se pudo traer lo guardado no se guarda nada, para no pisarlo.
+ */
+function storageMode(finished: boolean, username: string | null, saved: SavedLoad): StorageMode {
+  if (!finished) return 'ongoing';
+  if (username === null) return 'memory';
+  return saved.state === 'failed' ? 'unavailable' : 'account';
 }
 
 /** `/game/:id/analysis`: el `key` reinicia todo el estado al pasar de una partida a otra. */

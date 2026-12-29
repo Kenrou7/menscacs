@@ -20,6 +20,7 @@ function view(status: LiveStatus, sans: string[]): LiveGameView {
     isCheck: false,
     clock: null,
     serverNow: 0,
+    deadline: null,
     firstMoveDeadline: null,
     drawOffer: null,
     claimableDraw: null,
