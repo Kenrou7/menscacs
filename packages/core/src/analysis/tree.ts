@@ -38,17 +38,19 @@ function uciInput(uci: string): MoveInput {
   return { from: uci.slice(0, 2), to: uci.slice(2, 4), ...(promotion ? { promotion } : {}) };
 }
 
+/** Sin `explicitId` toma el siguiente del contador; con uno (al restaurar) el contador no se toca. */
 function append(
   tree: VariationTree,
   parentId: string,
   child: Omit<TreeNode, 'id' | 'parent' | 'children'>,
+  explicitId?: string,
 ): { tree: VariationTree; id: string } {
-  const id = `n${tree.nextId}`;
+  const id = explicitId ?? `n${tree.nextId}`;
   const parent = node(tree, parentId);
   return {
     id,
     tree: {
-      nextId: tree.nextId + 1,
+      nextId: explicitId === undefined ? tree.nextId + 1 : tree.nextId,
       nodes: {
         ...tree.nodes,
         [parentId]: { ...parent, children: [...parent.children, id] },
@@ -80,11 +82,33 @@ export function treeFromGame(moves: readonly { uci: string }[], startFen?: strin
  * (no se duplica); si no, valida y agrega una rama. Lanza `GameRuleError` si es ilegal.
  */
 export function playMove(tree: VariationTree, fromId: string, move: MoveInput): { tree: VariationTree; id: string } {
+  return playVariation(tree, fromId, move);
+}
+
+function playVariation(
+  tree: VariationTree,
+  fromId: string,
+  move: MoveInput,
+  explicitId?: string,
+): { tree: VariationTree; id: string } {
   const parent = node(tree, fromId);
   const record = Game.fromFen(parent.fen).move(move);
   const existing = parent.children.find((childId) => node(tree, childId).uci === record.uci);
   if (existing) return { tree, id: existing };
-  return append(tree, fromId, { uci: record.uci, san: record.san, fen: record.fenAfter, inGame: false });
+  return append(tree, fromId, { uci: record.uci, san: record.san, fen: record.fenAfter, inGame: false }, explicitId);
+}
+
+/**
+ * Vuelve a colgar una jugada guardada con su id original. Lanza `GameRuleError` si es ilegal y
+ * `Error` si el padre no existe, el id ya está usado o la jugada repite a un hijo del padre.
+ */
+export function restoreMove(tree: VariationTree, parentId: string, id: string, uci: string): VariationTree {
+  if (tree.nodes[id]) throw new Error(`duplicate node ${id}`);
+  const played = playVariation(tree, parentId, uciInput(uci), id);
+  if (played.id !== id) throw new Error(`duplicate move ${uci}`);
+  // Una promoción de más (o de menos) se normaliza al jugarla: lo guardado tiene que ser la forma canónica.
+  if (node(played.tree, id).uci !== uci) throw new Error(`non canonical move ${uci}`);
+  return played.tree;
 }
 
 /** Raíz → `id`, ambos incluidos. */

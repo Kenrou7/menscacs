@@ -293,6 +293,16 @@ export const es = {
   'analysis.variation.delete': 'Borrar variante',
   'analysis.variation.back': 'Volver a la partida',
   'analysis.variation.actions': 'Acciones de la variante',
+  'analysis.save.pending': 'Cambios sin guardar…',
+  'analysis.save.saving': 'Guardando el análisis…',
+  'analysis.save.saved': 'Análisis guardado.',
+  'analysis.save.error': 'No se pudo guardar el análisis. Lo reintentamos con el próximo cambio.',
+  'analysis.save.tooLarge':
+    'El análisis llegó al tope de 32 KB: los últimos cambios no se guardan. Borrá alguna variante para seguir guardando.',
+  'analysis.save.loadFailed':
+    'No pudimos traer tu análisis guardado, así que en esta visita no se guarda nada para no pisarlo. Recargá la página para reintentar.',
+  'analysis.save.anonymous': 'Sin cuenta, el análisis dura mientras tengas la página abierta.',
+  'analysis.save.login': 'Ingresá para guardarlo.',
   'analysis.pgn.title': 'PGN',
   'analysis.pgn.copy': 'Copiar PGN',
   'analysis.pgn.copied': 'PGN copiado',

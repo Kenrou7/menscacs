@@ -1,4 +1,4 @@
-import type { LiveGameView } from '@menscacs/core';
+import type { LiveGameView, SavedAnalysis } from '@menscacs/core';
 import { useEffect, useState } from 'react';
 import { Link } from '../components/Link';
 import { colorOf } from '../game/actions';
@@ -8,6 +8,7 @@ import { usePathname } from '../router/navigation';
 import { matchRoute } from '../router/routes';
 import { browserFetch } from '../session/api';
 import { useSession } from '../session/useSession';
+import { fetchAnalysis } from './api';
 import { AnalysisScreen } from './AnalysisScreen';
 
 type Load = { state: 'loading' } | { state: 'notFound' } | { state: 'error' } | { state: 'ready'; view: LiveGameView };
@@ -28,11 +29,31 @@ function useGame(id: string): Load {
   return load;
 }
 
+type SavedLoad = { state: 'loading' } | { state: 'failed' } | { state: 'ready'; saved: SavedAnalysis | null };
+
+/** Lo que guardó quien está en sesión; sin `enabled` (sin cuenta) no se pide nada. */
+function useSavedAnalysis(id: string, enabled: boolean): SavedLoad {
+  const [load, setLoad] = useState<SavedLoad>({ state: 'loading' });
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    void fetchAnalysis(browserFetch, id).then((result) => {
+      if (cancelled) return;
+      setLoad(result.ok ? { state: 'ready', saved: result.value.analysis } : { state: 'failed' });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [id, enabled]);
+  return load;
+}
+
 function AnalysisLoader({ id }: { id: string }) {
   const { t } = useI18n();
   const session = useSession();
   const load = useGame(id);
   const username = session.status === 'ready' ? (session.info.user?.username ?? null) : null;
+  const saved = useSavedAnalysis(id, username !== null);
 
   if (load.state === 'notFound') {
     return (
@@ -56,7 +77,7 @@ function AnalysisLoader({ id }: { id: string }) {
     );
   }
   // Se espera a la sesión para saber de qué lado se juega y no girar el tablero después.
-  if (load.state === 'loading' || session.status === 'loading') {
+  if (load.state === 'loading' || session.status === 'loading' || (username !== null && saved.state === 'loading')) {
     return (
       <>
         <h1>{t('page.analysis.title')}</h1>
@@ -77,7 +98,16 @@ function AnalysisLoader({ id }: { id: string }) {
       </>
     );
   }
-  return <AnalysisScreen view={load.view} mine={colorOf(load.view, username)} />;
+  // Si no se pudo traer lo guardado no se guarda nada: así no se pisa con un árbol vacío.
+  const storage = username === null ? 'memory' : saved.state === 'failed' ? 'unavailable' : 'account';
+  return (
+    <AnalysisScreen
+      view={load.view}
+      mine={colorOf(load.view, username)}
+      saved={saved.state === 'ready' ? saved.saved : null}
+      storage={storage}
+    />
+  );
 }
 
 /** `/game/:id/analysis`: el `key` reinicia todo el estado al pasar de una partida a otra. */

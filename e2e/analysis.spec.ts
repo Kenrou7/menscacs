@@ -215,3 +215,52 @@ test('una partida que no existe muestra el aviso', async ({ page }) => {
   await page.goto('/game/no-existe-nunca/analysis');
   await expect(page.getByRole('heading', { name: 'No encontramos esta partida' })).toBeVisible();
 });
+
+test('el análisis se guarda por usuario y es privado', async ({ browser }, info) => {
+  const white = await newSeat(browser, info, 'blancas');
+  const black = await newSeat(browser, info, 'negras');
+  const id = await newGame(white, black);
+  await white.page.goto(`/game/${id}`);
+  await black.page.goto(`/game/${id}`);
+  await play(white, black, 'e2', 'e4');
+  await play(black, white, 'e7', 'e5');
+  await white.page.getByRole('button', { name: 'Abandonar' }).click();
+  await white.page.getByRole('dialog').getByRole('button', { name: 'Sí, abandonar' }).click();
+  await white.page.goto(`/game/${id}/analysis`);
+  const page = white.page;
+  const variationMoves = page.locator('[data-variation="true"]');
+  const status = page.getByTestId('analysis-save-status');
+
+  // Una variante con una rama adentro: 1...c5 y, desde ahí, 2.Nf3 y 2.c3.
+  await page.locator('[data-ply="1"]').click();
+  await square(page, 'c7').click();
+  await square(page, 'c5').click();
+  await page.locator('[aria-current="true"]').click();
+  await square(page, 'g1').click();
+  await square(page, 'f3').click();
+  await page.locator('[aria-current="true"]').click();
+  await page.keyboard.press('ArrowLeft');
+  await square(page, 'c2').click();
+  await square(page, 'c3').click();
+  await expect(variationMoves).toHaveCount(3);
+
+  // Los cambios se agrupan y se guardan solos unos segundos después.
+  await expect(status).toHaveAttribute('data-status', 'saved');
+
+  await page.reload();
+  await expect(page.locator('[data-ply]')).toHaveCount(2);
+  await expect(variationMoves).toHaveCount(3);
+
+  // El otro jugador no recibe nada del análisis ajeno.
+  await black.page.goto(`/game/${id}/analysis`);
+  await expect(black.page.locator('[data-ply]')).toHaveCount(2);
+  await expect(black.page.locator('[data-variation="true"]')).toHaveCount(0);
+  expect(await (await black.page.request.get(`/api/games/${id}/analysis`)).json()).toEqual({ ok: true, analysis: null });
+
+  // Sin cuenta funciona en memoria y avisa que no se guarda.
+  const guest = await newSeat(browser, info, 'invitado', false);
+  await guest.page.goto(`/game/${id}/analysis`);
+  await expect(guest.page.getByTestId('analysis-save-anonymous')).toBeVisible();
+  expect((await guest.page.request.get(`/api/games/${id}/analysis`)).status()).toBe(401);
+  for (const seat of [white, black, guest]) await seat.context.close();
+});

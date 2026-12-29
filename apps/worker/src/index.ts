@@ -1,4 +1,5 @@
 import { handleAccount } from './account';
+import { handleAnalysis } from './analysis';
 import { handleAuth } from './auth';
 import { defaultDeps, type Deps, type Env } from './env';
 import { GameRoom } from './game/room';
@@ -54,6 +55,10 @@ export async function handleRequest(request: Request, env: Env, deps: Deps = def
   }
   if (pathname.startsWith('/api/account/')) {
     const response = await handleAccount(request, env, deps);
+    if (response) return response;
+  }
+  if (pathname.startsWith('/api/games/') && pathname.endsWith('/analysis')) {
+    const response = await handleAnalysis(request, env, deps);
     if (response) return response;
   }
   if (pathname === '/api/games' || pathname.startsWith('/api/games/')) {
