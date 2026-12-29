@@ -213,6 +213,13 @@ h1:focus {
   color: var(--accent);
 }
 
+/* Acción irreversible: borde rojo y doble, para que no dependa solo del color. */
+.button.danger {
+  background: var(--surface);
+  color: var(--fg);
+  border: 4px double var(--board-check);
+}
+
 .card {
   margin: 1.5rem 0;
   padding: 1rem;

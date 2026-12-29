@@ -2,6 +2,7 @@ import type { MatchResult, TournamentLiveGame, TournamentLiveRound } from '@mens
 import { useState } from 'react';
 import { Link } from '../components/Link';
 import { useI18n } from '../i18n';
+import { displayName } from '../i18n/displayName';
 import { CORRECTION_CHOICES } from './crossDisplay';
 import { resultKey, resultLabel } from './liveDisplay';
 import type { ActionRunner } from './useTournament';
@@ -46,13 +47,15 @@ function GameItem({ game, runner }: GameItemProps) {
   const { t } = useI18n();
   const [correcting, setCorrecting] = useState(false);
   const label = resultLabel(game.result);
+  const white = displayName(game.white, t);
+  const black = displayName(game.black, t);
   return (
     <li className="tournament-game" data-testid="tournament-game">
       <Link
         to={`/game/${encodeURIComponent(game.gameId)}`}
-        aria-label={t('tournament.live.game.aria', { white: game.white, black: game.black })}
+        aria-label={t('tournament.live.game.aria', { white, black })}
       >
-        {game.white} – {game.black}
+        {white} – {black}
       </Link>
       {/* El resultado va en símbolos y con palabras: no depende solo del color ni de la notación. */}
       {label !== null && game.result !== null ? (
@@ -69,7 +72,7 @@ function GameItem({ game, runner }: GameItemProps) {
             <button
               type="button"
               className="button secondary tournament-correct-button"
-              aria-label={t('tournament.correct.button.aria', { white: game.white, black: game.black })}
+              aria-label={t('tournament.correct.button.aria', { white, black })}
               onClick={() => setCorrecting(true)}
               data-testid="correct-open"
             >
@@ -106,7 +109,7 @@ export function RoundsSection({ rounds, runner }: RoundsSectionProps) {
             ))}
             {round.bye !== null && (
               <li className="tournament-game" data-testid="tournament-bye">
-                {t('tournament.live.bye', { name: round.bye })}
+                {t('tournament.live.bye', { name: displayName(round.bye, t) })}
               </li>
             )}
           </ul>

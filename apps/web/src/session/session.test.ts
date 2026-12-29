@@ -106,4 +106,31 @@ describe('store de sesión', () => {
     await store.logout();
     expect(store.getSnapshot()).toEqual({ status: 'ready', info: ANON });
   });
+
+  it('borrar la cuenta hace DELETE y vuelve a pedir la sesión; si falla no la toca', async () => {
+    const respuestas = [Response.json(LOGGED), Response.json({ ok: true }), Response.json(ANON)];
+    const f = fakeFetch(() => respuestas.shift() ?? new Response('', { status: 500 }));
+    const store = createSessionStore(f);
+    store.subscribe(() => undefined);
+    await vi.waitFor(() => expect(store.getSnapshot()).toEqual({ status: 'ready', info: LOGGED }));
+    expect((await store.deleteAccount()).ok).toBe(true);
+    const [path, init] = f.mock.calls[1] as [string, RequestInit];
+    expect([path, init.method]).toEqual(['/api/account', 'DELETE']);
+    expect(store.getSnapshot()).toEqual({ status: 'ready', info: ANON });
+
+    const failing = createSessionStore(
+      fakeFetch((path) =>
+        path === '/api/account'
+          ? Response.json({ ok: false, error: 'unauthorized' }, { status: 401 })
+          : Response.json(LOGGED),
+      ),
+    );
+    failing.subscribe(() => undefined);
+    await vi.waitFor(() => expect(failing.getSnapshot()).toEqual({ status: 'ready', info: LOGGED }));
+    expect(await failing.deleteAccount()).toEqual({
+      ok: false,
+      error: 'unauthorized',
+    });
+    expect(failing.getSnapshot()).toEqual({ status: 'ready', info: LOGGED });
+  });
 });

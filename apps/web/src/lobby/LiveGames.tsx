@@ -1,6 +1,7 @@
 import type { LiveEntry } from '@menscacs/core';
 import { Link } from '../components/Link';
 import { useI18n } from '../i18n';
+import { displayName } from '../i18n/displayName';
 import { rhythmLabel } from '../play/rhythm';
 import { recentLiveFirst } from './entries';
 import { useLobby } from './LobbyProvider';
@@ -8,8 +9,10 @@ import './lobby.css';
 
 function LiveGame({ entry }: { entry: LiveEntry }) {
   const { t } = useI18n();
-  const white = t('lobby.entry.player', { name: entry.white.username, elo: entry.white.elo });
-  const black = t('lobby.entry.player', { name: entry.black.username, elo: entry.black.elo });
+  const whiteName = displayName(entry.white.username, t);
+  const blackName = displayName(entry.black.username, t);
+  const white = t('lobby.entry.player', { name: whiteName, elo: entry.white.elo });
+  const black = t('lobby.entry.player', { name: blackName, elo: entry.black.elo });
   return (
     <li className="open-game" data-testid="live-game">
       <div className="open-game-info">
@@ -20,7 +23,7 @@ function LiveGame({ entry }: { entry: LiveEntry }) {
       <Link
         to={`/game/${encodeURIComponent(entry.gameId)}`}
         className="button secondary"
-        aria-label={t('live.entry.watchAria', { white: entry.white.username, black: entry.black.username })}
+        aria-label={t('live.entry.watchAria', { white: whiteName, black: blackName })}
       >
         {t('live.entry.watch')}
       </Link>

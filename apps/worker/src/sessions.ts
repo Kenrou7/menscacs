@@ -1,9 +1,12 @@
 import { randomToken, sha256Base64url } from './crypto';
-import { parseCookies } from './http';
+import { parseCookies, serializeCookie } from './http';
 import type { UserProfile } from './users';
 
 export const SESSION_COOKIE = 'menscacs_session';
 export const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
+
+/** Set-Cookie que borra la cookie de sesión del navegador. */
+export const clearSessionCookie = (): string => serializeCookie(SESSION_COOKIE, '', { maxAge: 0 });
 
 /** Crea la sesión y devuelve el token; en D1 queda solo su hash. */
 export async function createSession(db: D1Database, userId: string, now: number): Promise<string> {

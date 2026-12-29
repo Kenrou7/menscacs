@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link } from '../components/Link';
 import { declineGame } from '../game/api';
 import { useI18n } from '../i18n';
+import { displayName } from '../i18n/displayName';
 import { rhythmLabel } from '../play/rhythm';
 import { matchRoute } from '../router/routes';
 import { browserFetch } from '../session/api';
@@ -27,7 +28,7 @@ function Challenge({ entry }: { entry: PublicLobbyEntry }) {
     <li className="challenge-notice" data-testid="challenge-notice">
       <p>
         {t('notice.challenge', {
-          name: entry.creator.username,
+          name: displayName(entry.creator.username, t),
           label: rhythmLabel(entry.timeControl, t),
           category: t(`category.${entry.category}`),
         })}

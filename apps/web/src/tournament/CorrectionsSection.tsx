@@ -1,5 +1,6 @@
 import type { TournamentLiveCorrection } from '@menscacs/core';
 import { useI18n } from '../i18n';
+import { displayName } from '../i18n/displayName';
 import { formatCorrectionTime } from './crossDisplay';
 import { resultLabel } from './liveDisplay';
 
@@ -15,11 +16,11 @@ export function CorrectionsSection({ corrections }: { corrections: TournamentLiv
           <li key={`${c.at}-${c.round}-${c.white}-${c.black}-${c.to}`} data-testid="correction-item">
             {t('tournament.corrections.line', {
               round: c.round,
-              white: c.white,
-              black: c.black,
+              white: displayName(c.white, t),
+              black: displayName(c.black, t),
               from: resultLabel(c.from) ?? '',
               to: resultLabel(c.to) ?? '',
-              by: c.by,
+              by: displayName(c.by, t),
               when: formatCorrectionTime(c.at, locale),
             })}
           </li>

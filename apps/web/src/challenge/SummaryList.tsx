@@ -1,6 +1,7 @@
 import type { Color, HandicapConfig, TimeCategory, TimeControl } from '@menscacs/core';
 import { formatClock } from '../game/clockDisplay';
 import { useI18n } from '../i18n';
+import { displayName } from '../i18n/displayName';
 import { rhythmLabel } from '../play/rhythm';
 
 interface SummaryListProps {
@@ -18,6 +19,7 @@ interface SummaryListProps {
 export function SummaryList({ timeControl, category, color, handicap, creator, times }: SummaryListProps) {
   const { t } = useI18n();
   const label = rhythmLabel(timeControl, t);
+  const creatorName = creator ? displayName(creator.username, t) : '';
   return (
     <dl className="summary">
       <dt>{t('challenge.summary.rhythm')}</dt>
@@ -25,7 +27,7 @@ export function SummaryList({ timeControl, category, color, handicap, creator, t
       {creator && (
         <>
           <dt>{t('challenge.summary.creator')}</dt>
-          <dd>{t('challenge.summary.creatorValue', { name: creator.username, elo: creator.elo })}</dd>
+          <dd>{t('challenge.summary.creatorValue', { name: creatorName, elo: creator.elo })}</dd>
         </>
       )}
       <dt>{t('challenge.summary.yourColor')}</dt>
@@ -34,7 +36,7 @@ export function SummaryList({ timeControl, category, color, handicap, creator, t
         <>
           <dt>{t('challenge.summary.yourTime')}</dt>
           <dd data-testid="time-you">{formatClock(times.you)}</dd>
-          <dt>{t('challenge.summary.creatorTime', { name: creator.username })}</dt>
+          <dt>{t('challenge.summary.creatorTime', { name: creatorName })}</dt>
           <dd data-testid="time-creator">{formatClock(times.creator)}</dd>
         </>
       )}

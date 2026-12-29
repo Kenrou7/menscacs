@@ -58,5 +58,9 @@ export const saveSettings = (fetchFn: FetchFn, body: SettingsRequest): Promise<A
 export const logout = (fetchFn: FetchFn): Promise<ApiResult<{ ok: true }>> =>
   post<{ ok: true }>(fetchFn, '/api/auth/logout');
 
+/** Borra la cuenta y sus datos personales; no se puede deshacer. */
+export const deleteAccount = (fetchFn: FetchFn): Promise<ApiResult<{ ok: true }>> =>
+  request<{ ok: true }>(fetchFn, '/api/account', { method: 'DELETE' });
+
 export const testLogin = (fetchFn: FetchFn, name?: string): Promise<ApiResult<SessionInfo>> =>
   post<SessionInfo>(fetchFn, '/api/auth/test-login', name ? { name } : undefined);

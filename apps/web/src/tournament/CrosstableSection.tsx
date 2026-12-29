@@ -1,6 +1,7 @@
 import type { TournamentCrossCell, TournamentCrosstable, TournamentLiveStanding } from '@menscacs/core';
 import { Link } from '../components/Link';
 import { useI18n } from '../i18n';
+import { displayName } from '../i18n/displayName';
 import { crossCellAriaKey, crossCellText, crossOutcomeKey } from './crossDisplay';
 import { formatPoints } from './liveDisplay';
 
@@ -67,6 +68,7 @@ export function CrosstableSection({ crosstable, standings }: CrosstableSectionPr
   const { t } = useI18n();
   const { players, cells } = crosstable;
   const points = new Map(standings.map((row) => [row.username, row.points]));
+  const shown = (name: string): string => displayName(name, t);
   return (
     <section className="card" aria-labelledby="tournament-cross-title" data-testid="tournament-crosstable">
       <h2 id="tournament-cross-title">{t('tournament.cross.title')}</h2>
@@ -79,7 +81,7 @@ export function CrosstableSection({ crosstable, standings }: CrosstableSectionPr
                 {t('tournament.live.col.player')}
               </th>
               {players.map((name, i) => (
-                <th key={name} scope="col" title={name} aria-label={`${i + 1}. ${name}`}>
+                <th key={name} scope="col" title={shown(name)} aria-label={`${i + 1}. ${shown(name)}`}>
                   {i + 1}
                 </th>
               ))}
@@ -90,10 +92,10 @@ export function CrosstableSection({ crosstable, standings }: CrosstableSectionPr
             {players.map((row, i) => (
               <tr key={row} data-testid="cross-row">
                 <th scope="row" className="cross-name">
-                  {i + 1}. {row}
+                  {i + 1}. {shown(row)}
                 </th>
                 {players.map((col, j) => (
-                  <CrossCell key={col} cells={cells[i]?.[j] ?? null} row={row} col={col} />
+                  <CrossCell key={col} cells={cells[i]?.[j] ?? null} row={shown(row)} col={shown(col)} />
                 ))}
                 <td>{formatPoints(points.get(row) ?? 0)}</td>
               </tr>

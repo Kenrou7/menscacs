@@ -1,6 +1,7 @@
 import type { Color } from '@menscacs/core';
 import type { ReactNode } from 'react';
 import { useI18n } from '../i18n';
+import { displayName } from '../i18n/displayName';
 import { stripLabel, type StripPlayer } from './strip';
 
 interface PlayerStripProps {
@@ -27,7 +28,9 @@ export function PlayerStrip({ color, player, children }: PlayerStripProps) {
   return (
     <div className="player-strip" data-color={color}>
       {player?.imageUrl ? <img className="player-strip-image" src={player.imageUrl} alt="" /> : <Silhouette />}
-      <span className="player-strip-name">{name ?? t(color === 'white' ? 'player.white' : 'player.black')}</span>
+      <span className="player-strip-name">
+        {name === null ? t(color === 'white' ? 'player.white' : 'player.black') : displayName(name, t)}
+      </span>
       {elo !== null && <span className="player-strip-elo">({elo})</span>}
       {children !== undefined && <span className="player-strip-aside">{children}</span>}
     </div>

@@ -1,7 +1,7 @@
 import type { TournamentView } from '@menscacs/core';
 import { useState } from 'react';
 import { copyText } from '../components/clipboard';
-import { Link } from '../components/Link';
+import { PlayerLink } from '../components/PlayerLink';
 import { useI18n, type MessageKey } from '../i18n';
 import { rhythmLabel } from '../play/rhythm';
 import { tournamentLink } from './display';
@@ -37,7 +37,7 @@ export function TournamentInfo({ tournament }: { tournament: TournamentView }) {
         </dd>
         <dt>{t('tournament.info.organizer')}</dt>
         <dd>
-          <Link to={`/player/${encodeURIComponent(tournament.organizer.username)}`}>{tournament.organizer.username}</Link>
+          <PlayerLink username={tournament.organizer.username} />
         </dd>
         <dt>{t('tournament.info.status')}</dt>
         <dd data-testid="tournament-status">{t(`tournament.status.${tournament.status}`)}</dd>

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeUsername, validateUsername } from './username';
+import { deletedUserName, isDeletedUserName, normalizeUsername, validateUsername } from './username';
+
+describe('cuenta eliminada', () => {
+  it('la marca no es un nombre válido y se reconoce', () => {
+    expect(validateUsername(deletedUserName(2)).ok).toBe(false);
+    expect(isDeletedUserName(deletedUserName())).toBe(true);
+    expect(isDeletedUserName('pepe')).toBe(false);
+  });
+});
 
 describe('validateUsername', () => {
   it.each(['abc', 'a'.repeat(20), 'Pepe_1-x', 'ABC'])('acepta %s', (name) => {

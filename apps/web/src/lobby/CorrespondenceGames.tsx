@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from '../components/Link';
 import { formatDuration, msUntil } from '../game/deadline';
 import { useI18n } from '../i18n';
+import { displayName } from '../i18n/displayName';
 import { useLobby } from './LobbyProvider';
 import './lobby.css';
 
@@ -20,10 +21,11 @@ function useNow(intervalMs: number): number {
 
 function CorrespondenceGame({ game, now }: { game: MyCorrespondenceGame; now: number }) {
   const { t } = useI18n();
+  const opponent = displayName(game.opponent, t);
   return (
     <li className="open-game" data-testid="correspondence-game" data-my-turn={game.myTurn}>
       <div className="open-game-info">
-        <span className="open-game-player">{t('correspondence.versus', { name: game.opponent })}</span>
+        <span className="open-game-player">{t('correspondence.versus', { name: opponent })}</span>
         <span className={game.myTurn ? 'turn-tag turn-tag-mine' : 'turn-tag'} data-testid="correspondence-turn">
           {t(game.myTurn ? 'correspondence.yourTurn' : 'correspondence.theirTurn')}
         </span>
@@ -32,7 +34,7 @@ function CorrespondenceGame({ game, now }: { game: MyCorrespondenceGame; now: nu
       <Link
         to={`/game/${encodeURIComponent(game.gameId)}`}
         className={game.myTurn ? 'button' : 'button secondary'}
-        aria-label={t('correspondence.openAria', { name: game.opponent })}
+        aria-label={t('correspondence.openAria', { name: opponent })}
       >
         {t('correspondence.open')}
       </Link>

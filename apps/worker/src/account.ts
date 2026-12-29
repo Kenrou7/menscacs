@@ -1,4 +1,5 @@
 import { parseSettingsRequest, type SettingsRequest } from '@menscacs/core';
+import { deleteAccount } from './account-delete';
 import { flags, type Deps, type Env } from './env';
 import { jsonNoStore } from './http';
 import { fail, readJson, sameOrigin } from './request';
@@ -56,6 +57,9 @@ export async function handleAccount(request: Request, env: Env, deps: Deps): Pro
   const route = `${request.method} ${new URL(request.url).pathname}`;
   if (route === 'POST /api/account/settings') {
     return sameOrigin(request) ? saveSettings(request, env, deps) : fail('forbidden');
+  }
+  if (route === 'DELETE /api/account') {
+    return sameOrigin(request) ? deleteAccount(request, env, deps) : fail('forbidden');
   }
   return null;
 }

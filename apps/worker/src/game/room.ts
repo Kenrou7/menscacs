@@ -25,6 +25,7 @@ import { defaultDeps, type Deps, type Env } from '../env';
 import { json } from '../http';
 import { endInLobby, setCorrespondenceInLobby } from '../lobby/routes';
 import { reportTournamentResult } from '../tournaments/gateway';
+import { DeletedNames } from './deleted-names';
 import { declaredElos, recordGame } from './record';
 
 /** Header interno: lo fija el Worker a partir de la sesión; el del cliente se descarta. */
@@ -94,11 +95,15 @@ const fail = (error: LiveErrorCode): Response => json({ ok: false, error });
 
 /** Un Durable Object por partida: jugadas, reloj y conexiones. */
 export class GameRoom {
+  private readonly names: DeletedNames;
+
   constructor(
     private readonly ctx: RoomContext,
     private readonly env: Env,
     private readonly deps: Deps = defaultDeps,
-  ) {}
+  ) {
+    this.names = new DeletedNames(env.DB);
+  }
 
   async fetch(request: Request): Promise<Response> {
     const route = `${request.method} ${new URL(request.url).pathname}`;
@@ -220,7 +225,7 @@ export class GameRoom {
     const now = this.deps.now();
     const { state, changed } = settle(loaded, now);
     if (changed) await this.commit(state, now);
-    return json({ ok: true, game: viewOf(state, now) });
+    return json({ ok: true, game: await this.names.view(state, now, true) });
   }
 
   private async upgrade(request: Request): Promise<Response> {
@@ -240,7 +245,7 @@ export class GameRoom {
     const now = this.deps.now();
     const { state, changed } = settle(loaded, now);
     if (changed) await this.commit(state, now);
-    this.send(ws, { type: 'state', game: viewOf(state, now) });
+    this.send(ws, { type: 'state', game: await this.names.view(state, now, true) });
   }
 
   async webSocketMessage(ws: RoomSocket, message: string | ArrayBuffer): Promise<void> {
@@ -258,7 +263,7 @@ export class GameRoom {
     this.send(ws, { type: 'error', code: result.error });
     // El estado asentado (plazo vencido o bandera caída) se guarda y se difunde.
     if (result.state !== loaded) await this.commit(result.state, now);
-    else this.send(ws, { type: 'state', game: viewOf(result.state, now) });
+    else this.send(ws, { type: 'state', game: await this.names.view(result.state, now, false) });
   }
 
   webSocketClose(ws: RoomSocket): void {
@@ -281,7 +286,7 @@ export class GameRoom {
   /** Guarda, difunde, registra si terminó y reprograma la alarma. */
   private async commit(state: LiveGameState, now: number): Promise<void> {
     await this.ctx.storage.put(STATE_KEY, state);
-    this.broadcast(state, now);
+    await this.broadcast(state, now);
     await this.notifyCorrespondence(state);
     await this.afterChange(state, now);
   }
@@ -320,9 +325,11 @@ export class GameRoom {
     else await this.ctx.storage.setAlarm(deadline);
   }
 
-  private broadcast(state: LiveGameState, now: number): void {
-    const message: ServerMessage = { type: 'state', game: viewOf(state, now) };
-    for (const ws of this.ctx.getWebSockets()) this.send(ws, message);
+  private async broadcast(state: LiveGameState, now: number): Promise<void> {
+    const sockets = this.ctx.getWebSockets();
+    if (sockets.length === 0) return;
+    const message: ServerMessage = { type: 'state', game: await this.names.view(state, now, false) };
+    for (const ws of sockets) this.send(ws, message);
   }
 
   private send(ws: RoomSocket, message: ServerMessage): void {

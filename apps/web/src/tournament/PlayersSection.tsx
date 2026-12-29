@@ -1,7 +1,7 @@
 import type { TournamentView } from '@menscacs/core';
 import { useState } from 'react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { Link } from '../components/Link';
+import { PlayerLink } from '../components/PlayerLink';
 import { useI18n } from '../i18n';
 
 interface PlayersSectionProps {
@@ -30,7 +30,7 @@ export function PlayersSection({ tournament, onRemove, busy }: PlayersSectionPro
         <ol className="tournament-players" data-testid="tournament-players">
           {players.map((player) => (
             <li key={player.username} className="tournament-player" data-testid="tournament-player">
-              <Link to={`/player/${encodeURIComponent(player.username)}`}>{player.username}</Link>
+              <PlayerLink username={player.username} />
               <span className="hint">{t('tournament.players.elo', { elo: player.elo })}</span>
               {onRemove && (
                 <button

@@ -1,3 +1,4 @@
+import { enPrivacy } from './en.privacy';
 import type { es } from './es';
 
 export const en: Record<keyof typeof es, string> = {
@@ -28,7 +29,6 @@ export const en: Record<keyof typeof es, string> = {
   'page.notFound.title': 'We could not find this page',
   'page.notFound.text': 'The address does not exist or has moved.',
   'page.notFound.home': 'Back to home',
-  'page.soon': 'Coming soon: this section is still under construction.',
   'settings.appearance': 'Appearance',
   'settings.theme': 'Theme',
   'settings.theme.system': 'System',
@@ -529,4 +529,5 @@ export const en: Record<keyof typeof es, string> = {
   'game.tournament.next': 'The next round starts in {time}. You will move to your game automatically.',
   'game.tournament.waiting': 'Waiting for the other games of the round to end.',
   'game.tournament.finished': 'The tournament has ended. See the final standings on the tournament page.',
+  ...enPrivacy,
 };

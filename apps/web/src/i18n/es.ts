@@ -1,3 +1,5 @@
+import { esPrivacy } from './es.privacy';
+
 export const es = {
   'app.name': 'Menscacs',
   'nav.skip': 'Saltar al contenido',
@@ -26,7 +28,6 @@ export const es = {
   'page.notFound.title': 'No encontramos esta página',
   'page.notFound.text': 'La dirección no existe o cambió de lugar.',
   'page.notFound.home': 'Volver al inicio',
-  'page.soon': 'Próximamente: esta sección todavía está en construcción.',
   'settings.appearance': 'Apariencia',
   'settings.theme': 'Tema',
   'settings.theme.system': 'Sistema',
@@ -528,4 +529,5 @@ export const es = {
   'game.tournament.next': 'La ronda siguiente empieza en {time}. Pasás solo a tu partida.',
   'game.tournament.waiting': 'Esperando que terminen las demás partidas de la ronda.',
   'game.tournament.finished': 'El torneo terminó. Mirá la tabla final en el torneo.',
+  ...esPrivacy,
 } as const;
