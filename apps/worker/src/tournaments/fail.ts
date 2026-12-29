@@ -6,6 +6,7 @@ const STATUS: Record<TournamentApiErrorCode, number> = {
   invalid_tournament: 400,
   unauthorized: 401,
   forbidden: 403,
+  rate_limited: 429,
   not_found: 404,
   registration_closed: 409,
   already_started: 409,

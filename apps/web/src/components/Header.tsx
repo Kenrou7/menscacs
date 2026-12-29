@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { useI18n, type MessageKey } from '../i18n';
 import { AccountNav } from './AccountNav';
 import { Link } from './Link';
@@ -19,14 +19,20 @@ export function Header({ pathname }: { pathname: string }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
 
-  function handleKeyDown(event: KeyboardEvent<HTMLElement>): void {
-    if (event.key !== 'Escape' || !open) return;
-    setOpen(false);
-    document.getElementById('nav-toggle')?.focus();
-  }
+  // En Safari un clic no da foco al botón, así que el Escape no pasa por el encabezado: se escucha en el documento.
+  useEffect(() => {
+    if (!open) return;
+    function handleKeyDown(event: globalThis.KeyboardEvent): void {
+      if (event.key !== 'Escape') return;
+      setOpen(false);
+      document.getElementById('nav-toggle')?.focus();
+    }
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [open]);
 
   return (
-    <header className="header" onKeyDown={handleKeyDown}>
+    <header className="header">
       <div className="header-inner">
         <Link
           to="/"

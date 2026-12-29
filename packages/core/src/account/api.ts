@@ -29,6 +29,7 @@ export type AuthErrorCode =
   | 'unauthorized'
   | 'forbidden'
   | 'google_disabled'
+  | 'rate_limited'
   | 'not_found';
 
 export type ParseResult<T> = { ok: true; value: T } | { ok: false; error: AuthErrorCode };

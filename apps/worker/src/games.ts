@@ -6,6 +6,7 @@ import { USER_HEADER, type CreateBody } from './game/room';
 import { jsonNoStore } from './http';
 import { removeFromLobby, startInLobby } from './lobby/routes';
 import { rematchGame } from './rematch';
+import { rateLimited } from './rate-limit';
 import { readJson, sameOrigin } from './request';
 import { sessionUser } from './sessions';
 import { findUserByUsername } from './users';
@@ -18,6 +19,7 @@ const ROOM_URL = 'https://game';
 async function createGame(request: Request, env: Env, deps: Deps): Promise<Response> {
   const player = await playerOf(request, env, deps);
   if (player instanceof Response) return player;
+  if (await rateLimited(env.GAME_LIMITER, player.id)) return failLive('rate_limited');
   const body = await readJson(request);
   const parsed = parseCreateGameRequest(body.ok ? body.value : null);
   if (!parsed.ok) return failLive(parsed.error);

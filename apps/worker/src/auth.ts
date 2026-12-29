@@ -9,6 +9,7 @@ import { pkceChallenge, randomToken, timingSafeEqual } from './crypto';
 import { flags, googleEnabled, testLoginEnabled, type Deps, type Env } from './env';
 import { exchangeCode, buildAuthUrl } from './google';
 import { json, jsonNoStore, parseCookies, redirect, serializeCookie } from './http';
+import { clientIp, rateLimited } from './rate-limit';
 import { fail, originOf, readJson, sameOrigin } from './request';
 import {
   SESSION_COOKIE,
@@ -30,8 +31,16 @@ const clearOauthCookie = (): string => serializeCookie(OAUTH_COOKIE, '', { maxAg
 const sessionCookie = (token: string): string =>
   serializeCookie(SESSION_COOKIE, token, { maxAge: SESSION_TTL_SECONDS });
 
+/** Ingreso con Google: son navegaciones, así que el límite vuelve a /login con el motivo. */
+async function loginLimited(request: Request, env: Env): Promise<Response | null> {
+  const limited = await rateLimited(env.AUTH_LIMITER, clientIp(request));
+  return limited ? redirect('/login?error=rate_limited', [clearOauthCookie()]) : null;
+}
+
 async function googleStart(request: Request, env: Env): Promise<Response> {
   if (!googleEnabled(env) || !env.GOOGLE_CLIENT_ID) return fail('google_disabled');
+  const limited = await loginLimited(request, env);
+  if (limited) return limited;
   const state = randomToken(24);
   const verifier = randomToken(48);
   const location = buildAuthUrl({
@@ -67,6 +76,8 @@ function verifyState(request: Request, queryState: string | null): { verifier: s
 async function googleCallback(request: Request, env: Env, deps: Deps): Promise<Response> {
   const failure = (reason: string): Response => redirect(`/login?error=${reason}`, [clearOauthCookie()]);
   if (!googleEnabled(env) || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return failure('failed');
+  const limited = await loginLimited(request, env);
+  if (limited) return limited;
   const query = new URL(request.url).searchParams;
   const verified = verifyState(request, query.get('state'));
   if (!verified) return failure('state');
@@ -104,6 +115,7 @@ async function me(request: Request, env: Env, deps: Deps): Promise<Response> {
 async function setUsername(request: Request, env: Env, deps: Deps): Promise<Response> {
   const user = await sessionUser(env.DB, request, deps.now());
   if (!user) return fail('unauthorized');
+  if (await rateLimited(env.AUTH_LIMITER, clientIp(request))) return fail('rate_limited');
   const body = await readJson(request);
   const parsed = parseUsernameRequest(body.ok ? body.value : null);
   if (!parsed.ok) return fail(parsed.error);

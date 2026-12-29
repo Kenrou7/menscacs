@@ -1,9 +1,18 @@
+/** Lo que usamos del binding de Rate Limiting de Cloudflare. */
+export interface RateLimiter {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+}
+
 export interface Env {
   DB: D1Database;
   GAME: DurableObjectNamespace;
   LOBBY: DurableObjectNamespace;
   TOURNAMENT: DurableObjectNamespace;
   APP_ENV: string;
+  /** Límites de pedidos (binding de Rate Limiting); sin binding no se limita. */
+  AUTH_LIMITER?: RateLimiter;
+  GAME_LIMITER?: RateLimiter;
+  TOURNAMENT_LIMITER?: RateLimiter;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
 }

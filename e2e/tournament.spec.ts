@@ -16,7 +16,7 @@ test('el organizador crea un torneo suizo, la gente se inscribe por el link y el
   await page.getByLabel('Cantidad de rondas (1 a 20)').fill('2');
   await page.getByLabel('Descanso entre rondas').selectOption({ label: '2 min' });
   await page.getByRole('button', { name: 'Crear torneo' }).click();
-  await expect(page).toHaveURL(/\/tournaments\/[A-Za-z0-9_-]+$/);
+  await expect(page).toHaveURL(/\/tournaments\/(?!new$)[A-Za-z0-9_-]+$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(tournamentName);
   await expect(page.getByTestId('tournament-status')).toHaveText('Inscripción abierta');
   await expect(page.getByTestId('tournament-rounds')).toHaveText('2 rondas');
@@ -106,7 +106,7 @@ test('americano: el cuadro de cruces lleva a la partida y el organizador corrige
   await page.getByLabel('Nombre del torneo (3 a 60 caracteres)').fill(`Liga ${organizer.name}`);
   await page.getByLabel('Americano').check();
   await page.getByRole('button', { name: 'Crear torneo' }).click();
-  await expect(page).toHaveURL(/\/tournaments\/[A-Za-z0-9_-]+$/);
+  await expect(page).toHaveURL(/\/tournaments\/(?!new$)[A-Za-z0-9_-]+$/);
   const url = page.url();
   for (const seat of players) {
     await seat.page.goto(url);
@@ -177,7 +177,7 @@ test('un torneo americano se crea con vueltas y crear pide cuenta', async ({ bro
   await page.getByLabel('Americano').check();
   await page.getByLabel('2 vueltas').check();
   await page.getByRole('button', { name: 'Crear torneo' }).click();
-  await expect(page).toHaveURL(/\/tournaments\/[A-Za-z0-9_-]+$/);
+  await expect(page).toHaveURL(/\/tournaments\/(?!new$)[A-Za-z0-9_-]+$/);
   await expect(page.getByTestId('tournament-rounds')).toHaveText('2 vueltas');
   // El torneo es siempre con reloj: no se ofrece correspondencia.
   await page.goto('/tournaments/new');

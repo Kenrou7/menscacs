@@ -2,6 +2,7 @@ import { parseCreateTournamentRequest } from '@menscacs/core';
 import { randomToken } from '../crypto';
 import type { Deps, Env } from '../env';
 import { jsonNoStore } from '../http';
+import { rateLimited } from '../rate-limit';
 import { readJson, sameOrigin } from '../request';
 import { sessionUser } from '../sessions';
 import { isActionName, runAction, type ActionName } from './actions';
@@ -25,6 +26,7 @@ async function actorOf(request: Request, env: Env, deps: Deps): Promise<{ id: st
 async function createTournament(request: Request, env: Env, deps: Deps): Promise<Response> {
   const actor = await actorOf(request, env, deps);
   if (actor instanceof Response) return actor;
+  if (await rateLimited(env.TOURNAMENT_LIMITER, actor.id)) return fail('rate_limited');
   const body = await readJson(request);
   const parsed = parseCreateTournamentRequest(body.ok ? body.value : null);
   if (!parsed.ok) return fail(parsed.error);

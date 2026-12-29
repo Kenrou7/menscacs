@@ -159,6 +159,8 @@ export function createErrorKey(error: GameApiError): MessageKey {
   switch (error) {
     case 'unauthorized':
       return 'auth.error.unauthorized';
+    case 'rate_limited':
+      return 'play.error.rate_limited';
     case 'user_not_found':
       return 'play.error.user_not_found';
     case 'own_game':
