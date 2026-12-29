@@ -1,6 +1,6 @@
 import type { LiveGameView } from '@menscacs/core';
 import { describe, expect, it } from 'vitest';
-import { clockOffset, firstMoveRemainingMs, formatClock, isLowTime, remainingMs } from './clockDisplay';
+import { clockOffset, firstMoveRemainingMs, formatClock, formatSpent, isLowTime, remainingMs } from './clockDisplay';
 
 function view(overrides: Partial<LiveGameView> = {}): LiveGameView {
   return {
@@ -48,6 +48,22 @@ describe('formatClock', () => {
   it('isLowTime marca el umbral de 10 s', () => {
     expect(isLowTime(9_999)).toBe(true);
     expect(isLowTime(10_000)).toBe(false);
+  });
+});
+
+describe('formatSpent', () => {
+  it.each([
+    [0, '0.0 s'],
+    [3250, '3.2 s'],
+    [9999, '9.9 s'],
+    [10_000, '10 s'],
+    [12_900, '12 s'],
+    [59_999, '59 s'],
+    [60_000, '1:00'],
+    [125_400, '2:05'],
+    [-5, '0.0 s'],
+  ])('%d ms es %s', (ms, expected) => {
+    expect(formatSpent(ms)).toBe(expected);
   });
 });
 

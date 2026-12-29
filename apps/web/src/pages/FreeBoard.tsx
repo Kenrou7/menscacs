@@ -21,11 +21,8 @@ function createGame(): Game {
   return new Game();
 }
 
-/*
- * Temporal: tablero de prueba con una partida local. La carta de análisis lo
- * reemplaza por la revisión real de la partida.
- */
-export function AnalysisBoard() {
+/* Tablero libre en `/board`: una partida local para probar jugadas, sin servidor ni enlace en la navegación. */
+export function FreeBoard() {
   const { t } = useI18n();
   const [game] = useState(createGame);
   const [, refresh] = useReducer((n: number) => n + 1, 0);
@@ -45,7 +42,7 @@ export function AnalysisBoard() {
 
   return (
     <>
-      <h1>{t('page.analysis.title')}</h1>
+      <h1>{t('page.board.title')}</h1>
       <div className="board-controls">
         <button type="button" className="button secondary" onClick={() => setOrientation(orientation === 'white' ? 'black' : 'white')}>
           {t('board.flip')}

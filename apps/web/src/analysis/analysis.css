@@ -1,0 +1,31 @@
+/* Deslizar con el dedo sobre el tablero cambia de jugada; la página sigue pudiendo desplazarse en vertical. */
+.analysis-swipe {
+  touch-action: pan-y;
+}
+
+.pgn-export h2 {
+  margin: 0.75rem 0 0.5rem;
+  font-size: 1.125rem;
+}
+
+.pgn-export details {
+  margin-top: 0.5rem;
+}
+
+.pgn-export summary {
+  min-height: 2.75rem;
+  padding: 0.5rem 0;
+  cursor: pointer;
+}
+
+.pgn-text {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.5rem;
+  background: var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--border-strong);
+  border-radius: 0.375rem;
+  font-family: ui-monospace, monospace;
+  font-size: 0.8125rem;
+}

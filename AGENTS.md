@@ -121,7 +121,7 @@ Ejemplos con base de 5 min y valores por defecto (son tests obligatorios):
 - **Tema:** claro, oscuro o el del sistema (por defecto).
 - **Idiomas:** español argentino (voseo) por defecto, sin importar el idioma del navegador, e inglés. Ningún texto va escrito en los componentes; un test controla que los dos idiomas tengan las mismas claves.
 - **Preferencias en el navegador** *(supuesto)*: tema (`menscacs.theme`), idioma (`menscacs.locale`) y sonido (`menscacs.sound`, activado por defecto) se guardan en `localStorage`, funcionan sin cuenta y se aplican antes de pintar para que no haya parpadeo. Con cuenta, también se guardan en el servidor y se aplican al ingresar en cualquier dispositivo (lo del servidor gana; lo que no se guardó queda como esté en el navegador).
-- **URLs en inglés:** `/`, `/play`, `/challenge/:id`, `/game/:id`, `/game/:id/analysis`, `/tournaments`, `/tournaments/new`, `/tournaments/:id`, `/player/:username`, `/settings`, `/login`, `/onboarding`, `/privacy`.
+- **URLs en inglés:** `/`, `/play`, `/challenge/:id`, `/game/:id`, `/game/:id/analysis`, `/tournaments`, `/tournaments/new`, `/tournaments/:id`, `/player/:username`, `/settings`, `/login`, `/onboarding`, `/privacy`, `/board` *(supuesto: tablero libre para probar jugadas, sin partida)*.
 - **Accesibilidad:** teclado, foco visible, contraste AA, jugadas anunciadas a lectores de pantalla y nada que dependa solo del color.
 - Sonidos de jugada, captura, jaque, poco tiempo y final, con opción de silenciar.
 

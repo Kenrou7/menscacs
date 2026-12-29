@@ -4,7 +4,8 @@ import type { RouteName } from '../router/routes';
 import { ChallengePage } from '../challenge/ChallengePage';
 import { GamePage } from '../game/GamePage';
 import { PlayPage } from '../play/PlayPage';
-import { AnalysisBoard } from './AnalysisBoard';
+import { AnalysisPage } from '../analysis/AnalysisPage';
+import { FreeBoard } from './FreeBoard';
 import { Home } from './Home';
 import { Login } from './Login';
 import { NotFound } from './NotFound';
@@ -27,7 +28,8 @@ export const PAGES: Record<RouteName, Page> = {
   play: { titleKey: 'page.play.title', element: <PlayPage /> },
   challenge: { titleKey: 'page.challenge.title', element: <ChallengePage /> },
   game: { titleKey: 'page.game.title', element: <GamePage /> },
-  analysis: { titleKey: 'page.analysis.title', element: <AnalysisBoard /> },
+  analysis: { titleKey: 'page.analysis.title', element: <AnalysisPage /> },
+  board: { titleKey: 'page.board.title', element: <FreeBoard /> },
   tournaments: placeholder('page.tournaments.title'),
   tournamentNew: placeholder('page.tournamentNew.title'),
   tournament: placeholder('page.tournament.title'),

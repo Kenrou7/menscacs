@@ -2,12 +2,15 @@ import { toFigurine, type LiveMove } from '@menscacs/core';
 import { useEffect, useRef } from 'react';
 import { announceMove } from '../board/announce';
 import { useI18n, type MessageKey } from '../i18n';
+import { formatSpent } from './clockDisplay';
 import { applyIntent, goTo, replayIntent, viewIndex, type ReplayIntent, type Viewing } from './replay';
 
 interface MoveListProps {
   moves: readonly LiveMove[];
   viewing: Viewing;
   onViewing: (viewing: Viewing) => void;
+  /** Muestra bajo cada jugada lo que tardó; solo en la revisión de una partida terminada. */
+  showTimes?: boolean;
 }
 
 const CONTROLS: readonly { intent: ReplayIntent; label: MessageKey; glyph: string }[] = [
@@ -21,7 +24,7 @@ const CONTROLS: readonly { intent: ReplayIntent; label: MessageKey; glyph: strin
 const OWN_KEYS = 'input, textarea, select, [role="grid"], [contenteditable="true"], dialog[open]';
 
 /** Lista de jugadas por pares, con botones para repasar. Nada de esto toca el servidor. */
-export function MoveList({ moves, viewing, onViewing }: MoveListProps) {
+export function MoveList({ moves, viewing, onViewing, showTimes = false }: MoveListProps) {
   const { t } = useI18n();
   const total = moves.length;
   const current = viewIndex(viewing, total);
@@ -58,16 +61,26 @@ export function MoveList({ moves, viewing, onViewing }: MoveListProps) {
     const move = moves[index];
     if (!move) return <span />;
     const ply = index + 1;
+    const number = Math.floor(index / 2) + 1;
     return (
       <button
         type="button"
         className="move-button"
         data-ply={ply}
         aria-current={current === ply ? 'true' : undefined}
-        aria-label={t('game.moves.goto', { number: Math.floor(index / 2) + 1, move: announceMove(move.san, t) })}
+        aria-label={
+          showTimes
+            ? t('analysis.moves.goto', { number, move: announceMove(move.san, t), time: formatSpent(move.spentMs) })
+            : t('game.moves.goto', { number, move: announceMove(move.san, t) })
+        }
         onClick={() => onViewing(goTo(ply, total))}
       >
         {toFigurine(move.san)}
+        {showTimes && (
+          <span className="move-time" data-testid="move-time">
+            {formatSpent(move.spentMs)}
+          </span>
+        )}
       </button>
     );
   }
