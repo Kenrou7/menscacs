@@ -1,6 +1,14 @@
 export { createTournamentGame } from './tournament-game';
 export type { TournamentGameParams } from './tournament-game';
-export { applyAction, createLiveGame, declineLiveGame, joinLiveGame, nextDeadline, settle } from './live-game';
+export {
+  applyAction,
+  cancelLiveGame,
+  createLiveGame,
+  declineLiveGame,
+  joinLiveGame,
+  nextDeadline,
+  settle,
+} from './live-game';
 export {
   addEntry,
   CORRESPONDENCE_ENTRY_MAX_AGE_MS,
@@ -17,6 +25,7 @@ export {
   setCorrespondence,
   startGame,
   syncPresence,
+  waitingLiveEntryOf,
   withdrawAbsent,
 } from './lobby';
 export type {

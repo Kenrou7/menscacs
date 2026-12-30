@@ -108,6 +108,14 @@ describe('POST /api/games/:id/rematch', () => {
     expect((await body(second)).id).not.toBe(first.id);
   });
 
+  it('quien ya tiene un desafío con reloj esperando no puede pedir revancha', async () => {
+    const { ana, id, lobbyIds } = await finishedGame();
+    const waiting = await body(await ana.post('/api/games', { timeControl: CLOCK, listed: true }));
+    const res = await ana.post(`/api/games/${id}/rematch`);
+    expect([res.status, await res.json()]).toEqual([409, { ok: false, error: 'already_waiting', gameId: waiting.id }]);
+    expect(lobbyIds()).toEqual([waiting.id]);
+  });
+
   it('quien no jugó recibe 403', async () => {
     const { cris, id } = await finishedGame();
     const res = await cris.post(`/api/games/${id}/rematch`);

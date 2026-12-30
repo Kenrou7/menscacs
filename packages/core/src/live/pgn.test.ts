@@ -31,6 +31,7 @@ function view(overrides: Partial<LiveGameView> = {}): LiveGameView {
     handicap: null,
     players: { white: { username: 'ana', elo: 1500 }, black: { username: 'beto', elo: 1200 } },
     invitee: null,
+    listed: false,
     startingMs: { white: 300_000, black: 300_000 },
     moves,
     fen: chess.fen(),

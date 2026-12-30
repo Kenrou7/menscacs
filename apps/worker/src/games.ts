@@ -12,7 +12,7 @@ import { sessionUser } from './sessions';
 import { findUserByUsername } from './users';
 
 const GAME_ID = /^[A-Za-z0-9_-]{8,32}$/;
-const ROUTE = /^\/api\/games(?:\/([^/]+)(?:\/(join|decline|rematch|ws))?)?$/;
+const ROUTE = /^\/api\/games(?:\/([^/]+)(?:\/(join|decline|cancel|rematch|ws))?)?$/;
 /** Host ficticio: el Durable Object solo mira el método y la ruta. */
 const ROOM_URL = 'https://game';
 
@@ -33,12 +33,16 @@ async function createGame(request: Request, env: Env, deps: Deps): Promise<Respo
   }
   const creatorColor = color === 'random' ? (deps.random() < 0.5 ? 'white' : 'black') : color;
   const id = randomToken(9);
-  const reply = await openGame(
-    env,
-    { id, timeControl, handicap, creator: { userId: player.id, username: player.username }, creatorColor, invitee },
+  const reply = await openGame(env, {
+    id,
+    timeControl,
+    handicap,
+    creator: { userId: player.id, username: player.username },
+    creatorColor,
+    invitee,
     listed,
-  );
-  if (!reply.ok) return failLive(reply.error);
+  });
+  if (!reply.ok) return failLive(reply.error, reply.gameId);
   return jsonNoStore({ ok: true, id, game: reply.game }, 201);
 }
 
@@ -57,6 +61,16 @@ async function declineGame(id: string, request: Request, env: Env, deps: Deps): 
   const player = await playerOf(request, env, deps);
   if (player instanceof Response) return player;
   const reply = await callRoom(env, id, '/decline', { method: 'POST', body: { userId: player.id } });
+  if (!reply.ok) return failLive(reply.error);
+  await removeFromLobby(env, id);
+  return jsonNoStore({ ok: true, id, game: reply.game });
+}
+
+/** El creador retira su partida mientras espera rival; deja de estar en el lobby. */
+async function cancelGame(id: string, request: Request, env: Env, deps: Deps): Promise<Response> {
+  const player = await playerOf(request, env, deps);
+  if (player instanceof Response) return player;
+  const reply = await callRoom(env, id, '/cancel', { method: 'POST', body: { userId: player.id } });
   if (!reply.ok) return failLive(reply.error);
   await removeFromLobby(env, id);
   return jsonNoStore({ ok: true, id, game: reply.game });
@@ -92,6 +106,7 @@ export async function handleGames(request: Request, env: Env, deps: Deps): Promi
   if (!GAME_ID.test(id)) return failLive('not_found');
   if (action === 'join') return request.method === 'POST' ? joinGame(id, request, env, deps) : null;
   if (action === 'decline') return request.method === 'POST' ? declineGame(id, request, env, deps) : null;
+  if (action === 'cancel') return request.method === 'POST' ? cancelGame(id, request, env, deps) : null;
   if (action === 'rematch') return request.method === 'POST' ? rematchGame(id, request, env, deps) : null;
   if (action === 'ws') return request.method === 'GET' ? connectGame(id, request, env, deps) : null;
   return request.method === 'GET' ? viewGame(id, env) : null;

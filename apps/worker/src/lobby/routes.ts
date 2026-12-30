@@ -12,22 +12,27 @@ function lobbyStub(env: Env): DurableObjectStub {
   return env.LOBBY.get(env.LOBBY.idFromName('lobby'));
 }
 
-async function callLobby(
-  env: Env,
-  path: '/add' | '/remove' | '/start' | '/correspondence' | '/end',
-  body: unknown,
-): Promise<void> {
-  const response = await lobbyStub(env).fetch(`${LOBBY_URL}${path}`, { method: 'POST', body: JSON.stringify(body) });
+type LobbyPath = '/add' | '/remove' | '/start' | '/correspondence' | '/end';
+
+function postLobby(env: Env, path: LobbyPath, body: unknown): Promise<Response> {
+  return lobbyStub(env).fetch(`${LOBBY_URL}${path}`, { method: 'POST', body: JSON.stringify(body) });
+}
+
+async function callLobby(env: Env, path: LobbyPath, body: unknown): Promise<void> {
+  const response = await postLobby(env, path, body);
   if (!response.ok) throw new Error(`lobby ${path}: respondió ${response.status}`);
 }
 
+/** Resultado de publicar: el lobby rechaza si quien crea ya tiene otra partida con reloj esperando. */
+export type AddReply = { ok: true } | { ok: false; error: 'already_waiting'; gameId: string };
+
 /** Publica una partida que espera rival (abierta o desafío). */
-export function addToLobby(
+export async function addToLobby(
   env: Env,
   game: LiveGameView,
   creator: { userId: string; color: Color },
   invitee: LobbyEntry['invitee'],
-): Promise<void> {
+): Promise<AddReply> {
   const player = game.players[creator.color];
   if (!player) throw new Error(`addToLobby: la partida ${game.id} no tiene creador de ese color`);
   const entry: LobbyEntry = {
@@ -41,7 +46,10 @@ export function addToLobby(
     invitee,
     createdAt: game.serverNow,
   };
-  return callLobby(env, '/add', entry);
+  const response = await postLobby(env, '/add', entry);
+  // 409 es el rechazo esperado; cualquier otro fallo corta.
+  if (!response.ok && response.status !== 409) throw new Error(`lobby /add: respondió ${response.status}`);
+  return (await response.json()) as AddReply;
 }
 
 /** La partida ya no espera: la aceptaron, la rechazaron o se retiró. */

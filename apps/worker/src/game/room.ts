@@ -1,6 +1,7 @@
 import {
   applyAction,
   correspondenceEntryOf,
+  cancelLiveGame,
   createLiveGame,
   createTournamentGame,
   declineLiveGame,
@@ -43,6 +44,8 @@ export interface CreateBody {
   creator: { userId: string; username: string };
   creatorColor: Color;
   invitee: LiveInvitee | null;
+  /** Se publica en la lista de partidas abiertas. */
+  listed: boolean;
 }
 
 /** Partida de una ronda de torneo: nace empezada, con los Elo congelados del torneo. */
@@ -118,6 +121,8 @@ export class GameRoom {
         return this.join((await request.json()) as JoinBody);
       case 'POST /decline':
         return this.decline((await request.json()) as DeclineBody);
+      case 'POST /cancel':
+        return this.cancel((await request.json()) as DeclineBody);
       case 'POST /rematch':
         return this.rematch((await request.json()) as DeclineBody);
       case 'POST /rematch/set':
@@ -197,6 +202,18 @@ export class GameRoom {
     if (!result.ok) return fail(result.error);
     const now = this.deps.now();
     // Rechazar dos veces no cambia nada: no hace falta guardar ni difundir de nuevo.
+    if (result.state !== state) await this.commit(result.state, now);
+    return json({ ok: true, game: viewOf(result.state, now) });
+  }
+
+  /** El creador retira su partida antes de que empiece. */
+  private async cancel(body: DeclineBody): Promise<Response> {
+    const state = await this.load();
+    if (!state) return fail('not_found');
+    const result = cancelLiveGame(state, body.userId);
+    if (!result.ok) return fail(result.error);
+    const now = this.deps.now();
+    // Cancelar dos veces no cambia nada: no hace falta guardar ni difundir de nuevo.
     if (result.state !== state) await this.commit(result.state, now);
     return json({ ok: true, game: viewOf(result.state, now) });
   }

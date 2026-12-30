@@ -165,6 +165,8 @@ export function createErrorKey(error: GameApiError): MessageKey {
       return 'play.error.user_not_found';
     case 'own_game':
       return 'play.error.own_game';
+    case 'already_waiting':
+      return 'play.error.already_waiting';
     case 'invalid_opponent':
       return 'play.error.opponent';
     default:

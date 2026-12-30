@@ -31,19 +31,17 @@ export async function rematchGame(id: string, request: Request, env: Env, deps: 
   if (reused && offer.existing) return jsonNoStore({ ok: true, id: offer.existing, game: reused });
 
   const newId = randomToken(9);
-  const created = await openGame(
-    env,
-    {
-      id: newId,
-      timeControl: offer.timeControl,
-      handicap: offer.handicap,
-      creator: { userId: player.id, username: player.username },
-      creatorColor: offer.color,
-      invitee: offer.opponent,
-    },
-    false,
-  );
-  if (!created.ok) return failLive(created.error);
+  const created = await openGame(env, {
+    id: newId,
+    timeControl: offer.timeControl,
+    handicap: offer.handicap,
+    creator: { userId: player.id, username: player.username },
+    creatorColor: offer.color,
+    invitee: offer.opponent,
+    listed: false,
+  });
+  // Con reloj, la revancha cuenta como el desafío en espera de quien la pide: puede dar `already_waiting`.
+  if (!created.ok) return failLive(created.error, created.gameId);
 
   // Compare-and-set: si el rival se adelantó entre medio, gana su partida y se retira la nuestra.
   const stored = await callRoom<{ rematch: string }>(env, id, '/rematch/set', {

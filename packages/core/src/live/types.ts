@@ -9,10 +9,10 @@ import type { Color, DrawClaimReason, GameResult, PromotionPiece } from '../game
 export const FIRST_MOVE_TIMEOUT_MS = 30_000;
 
 /**
- * `declined`: el desafiado rechazó antes de empezar. Solo sale de `waiting` y nunca se registra
- * en D1 (no hubo dos jugadores).
+ * `declined`: el desafiado rechazó antes de empezar. `cancelled`: el creador retiró la partida antes
+ * de empezar. Los dos solo salen de `waiting` y nunca se registran en D1 (no hubo dos jugadores).
  */
-export type LiveStatus = 'waiting' | 'started' | 'finished' | 'aborted' | 'declined';
+export type LiveStatus = 'waiting' | 'started' | 'finished' | 'aborted' | 'declined' | 'cancelled';
 
 export type LiveErrorCode =
   // Protocolo y pedidos
@@ -35,6 +35,8 @@ export type LiveErrorCode =
   | 'game_full'
   | 'not_invited'
   | 'declined'
+  | 'cancelled'
+  | 'already_waiting'
   | 'not_a_player'
   | 'not_started'
   | 'game_over'
@@ -83,6 +85,8 @@ export interface LiveGameState {
   players: { white: LivePlayer | null; black: LivePlayer | null };
   /** Desafiado por nombre: solo esa persona puede aceptar. Ausente en partidas guardadas antes = null. */
   invitee?: LiveInvitee | null;
+  /** Publicada en la lista de partidas abiertas. Ausente en partidas guardadas antes = false. */
+  listed?: boolean;
   startingMs: { white: number; black: number } | null;
   clock: ClockState | null;
   /** Plazo por jugada de las partidas por correspondencia empezadas. Ausente = null. */
@@ -129,6 +133,8 @@ export interface LiveGameView {
   };
   /** Usuario desafiado (solo el nombre); null si la partida es abierta o por link. */
   invitee: string | null;
+  /** Publicada en la lista de partidas abiertas (no es por link ni desafío). */
+  listed: boolean;
   startingMs: { white: number; black: number } | null;
   moves: LiveMove[];
   fen: string;

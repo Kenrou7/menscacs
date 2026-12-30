@@ -1,6 +1,6 @@
 import type { LiveEntry, PublicLobbyEntry } from '@menscacs/core';
 import { describe, expect, it } from 'vitest';
-import { canAccept, guestColorOf, newestFirst, recentLiveFirst } from './entries';
+import { canAccept, guestColorOf, newestFirst, ownWaitingLive, recentLiveFirst } from './entries';
 import { parseLobbyMessage } from './messages';
 
 function entry(gameId: string, patch: Partial<PublicLobbyEntry> = {}): PublicLobbyEntry {
@@ -30,6 +30,20 @@ function liveEntry(gameId: string, patch: Partial<LiveEntry> = {}): LiveEntry {
     ...patch,
   };
 }
+
+describe('ownWaitingLive', () => {
+  const days: Partial<PublicLobbyEntry> = { timeControl: { kind: 'correspondence', daysPerMove: 3 }, category: 'correspondence' };
+
+  it('encuentra la abierta propia o el desafío hecho, con reloj', () => {
+    expect(ownWaitingLive({ open: [entry('a'), entry('b', { mine: true })], outgoing: [] })?.gameId).toBe('b');
+    expect(ownWaitingLive({ open: [], outgoing: [entry('c', { invitee: 'beto' })] })?.gameId).toBe('c');
+  });
+
+  it('ignora las ajenas y las de correspondencia', () => {
+    expect(ownWaitingLive({ open: [entry('a')], outgoing: [] })).toBeNull();
+    expect(ownWaitingLive({ open: [entry('a', { ...days, mine: true })], outgoing: [entry('b', { ...days, invitee: 'beto' })] })).toBeNull();
+  });
+});
 
 describe('parseLobbyMessage', () => {
   it('lee un mensaje completo', () => {
