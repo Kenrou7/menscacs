@@ -1,15 +1,13 @@
 import {
   deleteVariation,
+  enterVariation,
   Game,
   gameAncestor,
-  lineThrough,
   pathTo,
   playMove,
   ROOT_ID,
-  selectNode,
   stepCursor,
   type Color,
-  type Cursor,
   type CursorIntent,
   type LiveGameView,
   type SavedAnalysis,
@@ -46,9 +44,8 @@ interface AnalysisScreenProps {
 }
 
 /** Cursor parado en la última jugada de la partida: así se abre la revisión, en la posición final. */
-function endOfGame(tree: VariationTree): Cursor {
-  const last = lineThrough(tree, ROOT_ID).at(-1) as string;
-  return { current: last, tip: last };
+function endOfGame(tree: VariationTree): string {
+  return stepCursor(tree, ROOT_ID, 'end');
 }
 
 /** Revisión de una partida terminada: tablero para probar variantes, jugadas con sus tiempos y exportación del PGN. */
@@ -56,10 +53,10 @@ export function AnalysisScreen({ view, mine, saved, storage }: AnalysisScreenPro
   const { t } = useI18n();
   const [tree, setTree] = useState(() => initialTree(view.moves, saved));
   const saveStatus = useAnalysisSave(view.id, tree, storage === 'account');
-  const [cursor, setCursor] = useState(() => endOfGame(tree));
+  const [currentId, setCurrentId] = useState(() => endOfGame(tree));
   const [flipped, setFlipped] = useState(false);
 
-  const node = tree.nodes[cursor.current] as TreeNode;
+  const node = tree.nodes[currentId] as TreeNode;
   const position = useMemo(() => Game.fromFen(node.fen), [node.fen]);
   const over = position.result !== null;
   const legalMoves = useMemo(() => (over ? [] : position.legalMoves()), [position, over]);
@@ -70,25 +67,34 @@ export function AnalysisScreen({ view, mine, saved, storage }: AnalysisScreenPro
   const result = resultKey(view);
 
   const onIntent = useCallback(
-    (intent: CursorIntent) => setCursor((current) => stepCursor(tree, current, intent)),
+    (intent: CursorIntent) => setCurrentId((current) => stepCursor(tree, current, intent)),
     [tree],
+  );
+  const onVariation = useCallback(
+    (n: number): boolean => {
+      const target = enterVariation(tree, currentId, n);
+      if (target === null) return false;
+      setCurrentId(target);
+      return true;
+    },
+    [tree, currentId],
   );
   const swipe = useSwipe(onIntent);
 
   function onMove(move: MoveRequest): void {
     const played = playMove(tree, node.id, move);
     setTree(played.tree);
-    setCursor({ current: played.id, tip: played.id });
+    setCurrentId(played.id);
   }
 
   function removeVariation(): void {
     const removed = deleteVariation(tree, node.id);
     setTree(removed.tree);
-    setCursor({ current: removed.id, tip: removed.id });
+    setCurrentId(removed.id);
   }
 
   function backToGame(): void {
-    setCursor(selectNode(tree, cursor, gameAncestor(tree, node.id)));
+    setCurrentId(gameAncestor(tree, node.id));
   }
 
   function strip(color: Color) {
@@ -130,6 +136,7 @@ export function AnalysisScreen({ view, mine, saved, storage }: AnalysisScreenPro
           {...(node.uci ? { lastMove: { from: node.uci.slice(0, 2), to: node.uci.slice(2, 4) } } : {})}
           check={position.isCheck}
           interactive={!over}
+          historyKeys
           onMove={onMove}
           announcement={node.san ? announceMove(node.san, t) : ''}
         />
@@ -155,10 +162,11 @@ export function AnalysisScreen({ view, mine, saved, storage }: AnalysisScreenPro
         )}
         <VariationList
           tree={tree}
-          cursor={cursor}
+          currentId={currentId}
           moves={view.moves}
-          onSelect={(id) => setCursor(selectNode(tree, cursor, id))}
+          onSelect={setCurrentId}
           onIntent={onIntent}
+          onVariation={onVariation}
         />
         <PgnExport view={view} />
       </div>

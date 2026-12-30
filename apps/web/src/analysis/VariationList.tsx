@@ -2,7 +2,6 @@ import {
   mainRows,
   toFigurine,
   treeLines,
-  type Cursor,
   type CursorIntent,
   type LiveMove,
   type MoveToken,
@@ -12,15 +11,19 @@ import {
 import { useEffect, useMemo, useRef } from 'react';
 import { announceMove } from '../board/announce';
 import { formatSpent } from '../game/clockDisplay';
-import { CONTROLS, OWN_KEYS } from '../game/MoveList';
+import { CONTROLS } from '../game/MoveList';
 import { replayIntent } from '../game/replay';
 import { useI18n } from '../i18n';
+import { ANALYSIS_IGNORED_TARGETS, variationNumber } from './keys';
 
 interface VariationListProps {
   tree: VariationTree;
-  cursor: Cursor;
+  /** Jugada mostrada (id del nodo). */
+  currentId: string;
   onSelect: (id: string) => void;
   onIntent: (intent: CursorIntent) => void;
+  /** Entra en la variante `n` de la jugada actual; `false` si no existe (la tecla no se toma). */
+  onVariation: (n: number) => boolean;
   /** Jugadas reales de la partida: de ahí salen los tiempos que se muestran bajo cada una. */
   moves: readonly LiveMove[];
 }
@@ -29,24 +32,28 @@ interface VariationListProps {
 const MAX_INDENT_DEPTH = 3;
 
 /** Lista de jugadas en árbol: la partida va en columnas (número · blancas · negras) y cada rama cuelga entre filas, en un bloque con borde a la izquierda. */
-export function VariationList({ tree, cursor, onSelect, onIntent, moves }: VariationListProps) {
+export function VariationList({ tree, currentId, onSelect, onIntent, onVariation, moves }: VariationListProps) {
   const { t } = useI18n();
   const items = useMemo(() => treeLines(tree), [tree]);
   const listRef = useRef<HTMLDivElement>(null);
-  const currentId = cursor.current;
 
   useEffect(() => {
     function onKey(event: KeyboardEvent): void {
       const target = event.target instanceof Element ? event.target : null;
       const modified = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
-      const intent = replayIntent(event.key, target?.closest(OWN_KEYS) != null, modified);
-      if (!intent) return;
-      event.preventDefault();
-      onIntent(intent);
+      const ignored = target?.closest(ANALYSIS_IGNORED_TARGETS) != null;
+      const intent = replayIntent(event.key, ignored, modified);
+      if (intent) {
+        event.preventDefault();
+        onIntent(intent);
+        return;
+      }
+      const n = ignored ? null : variationNumber(event.key, modified);
+      if (n !== null && onVariation(n)) event.preventDefault();
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [onIntent]);
+  }, [onIntent, onVariation]);
 
   // Mantiene a la vista la jugada actual dentro de la lista, sin mover la página ni dejarla bajo el encabezado fijo.
   useEffect(() => {

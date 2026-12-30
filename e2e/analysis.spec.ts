@@ -140,11 +140,10 @@ test('en la revisión se prueban variantes sin tocar la partida', async ({ brows
   const gameMoves = page.locator('[data-ply]');
   const variationMoves = page.locator('[data-variation="true"]');
   const piece = (name: string) => square(page, name);
-  /** Mueve en el tablero de análisis y devuelve el foco a la jugada actual, para que las flechas vuelvan a andar. */
+  /** Mueve en el tablero de análisis; el foco queda en el tablero y las flechas siguen recorriendo las jugadas. */
   async function tryMove(from: string, to: string): Promise<void> {
     await piece(from).click();
     await piece(to).click();
-    await page.locator('[aria-current="true"]').click();
   }
 
   await expect(gameMoves).toHaveCount(4);
@@ -166,13 +165,24 @@ test('en la revisión se prueban variantes sin tocar la partida', async ({ brows
   await expect(variationMoves).toHaveCount(3);
   await expect(piece('d4')).toHaveAttribute('data-piece', 'bP');
 
-  // Retroceder más allá del cruce y avanzar vuelve por la misma variante.
+  // Retroceder más allá del cruce y avanzar va por la partida; la tecla 1 entra en la variante.
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
   await expect(piece('d4')).not.toHaveAttribute('data-piece', /.+/);
   await page.keyboard.press('ArrowRight');
+  await expect(piece('d4')).not.toHaveAttribute('data-piece', /.+/);
+  await expect(piece('f3')).toHaveAttribute('data-piece', 'wN');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('1');
   await expect(piece('d4')).toHaveAttribute('data-piece', 'wP');
+  // Dentro de la variante, → sigue su continuación principal (d5) y 1 entra en la subvariante exd4.
   await page.keyboard.press('ArrowRight');
+  await expect(piece('d5')).toHaveAttribute('data-piece', 'bP');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('1');
+  await expect(piece('d4')).toHaveAttribute('data-piece', 'bP');
+  // Sin variante con ese número, la tecla no hace nada.
+  await page.keyboard.press('2');
   await expect(piece('d4')).toHaveAttribute('data-piece', 'bP');
 
   // Repetir una jugada que ya existe entra en su rama y no la duplica.
@@ -243,10 +253,8 @@ test('el análisis se guarda por usuario y es privado', async ({ browser }, info
   await page.locator('[data-ply="1"]').click();
   await square(page, 'c7').click();
   await square(page, 'c5').click();
-  await page.locator('[aria-current="true"]').click();
   await square(page, 'g1').click();
   await square(page, 'f3').click();
-  await page.locator('[aria-current="true"]').click();
   await page.keyboard.press('ArrowLeft');
   await square(page, 'c2').click();
   await square(page, 'c3').click();

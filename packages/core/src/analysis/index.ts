@@ -1,5 +1,5 @@
-export { selectNode, stepCursor, lineThrough } from './cursor';
-export type { Cursor, CursorIntent } from './cursor';
+export { enterVariation, stepCursor } from './cursor';
+export type { CursorIntent } from './cursor';
 export { mainRows, treeLines } from './lines';
 export type { LineItem, MainRow, MoveToken } from './lines';
 export { ANALYSIS_MAX_BYTES, analysisBytes, parseSavedAnalysis, restoreAnalysis, serializeAnalysis } from './saved';

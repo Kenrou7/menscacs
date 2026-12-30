@@ -32,6 +32,8 @@ export interface BoardProps {
   /** Jugada anticipada pendiente: se resalta y cualquier toque o arrastre la cancela primero. */
   premove?: { from: string; to: string };
   onCancelPremove?: () => void;
+  /** La página recorre jugadas con ←/→/Inicio/Fin: el tablero no los toma (mueve el foco con Mayús+←/→) para que no se los quede al tener el foco. */
+  historyKeys?: boolean;
 }
 
 interface Store {
@@ -40,7 +42,7 @@ interface Store {
 }
 
 /** Tablero reutilizable (jugar, mirar, analizar): solo vista; las jugadas las decide quien lo usa. */
-export function Board({ fen, orientation, legalMoves, lastMove, check = false, interactive, onMove, announcement, premove, onCancelPremove }: BoardProps) {
+export function Board({ fen, orientation, legalMoves, lastMove, check = false, interactive, onMove, announcement, premove, onCancelPremove, historyKeys = false }: BoardProps) {
   const { t } = useI18n();
   const boardRef = useRef<HTMLDivElement>(null);
   const pieces = useMemo(() => parseFen(fen), [fen]);
@@ -117,7 +119,7 @@ export function Board({ fen, orientation, legalMoves, lastMove, check = false, i
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLElement>): void {
-    const next = moveFocus(focusSquare, e.key, orientation);
+    const next = moveFocus(focusSquare, e.key, orientation, { historyKeys, shift: e.shiftKey });
     if (next) {
       e.preventDefault();
       focusCell(next);

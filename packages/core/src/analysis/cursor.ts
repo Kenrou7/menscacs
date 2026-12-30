@@ -1,37 +1,35 @@
-import { pathTo, type VariationTree } from './tree';
-
-/*
- * Dónde se está parado: `current` es la jugada mostrada y `tip` fija la línea por la que se camina.
- * Así, tras retroceder más allá de un cruce dentro de una variante, → vuelve por esa misma variante.
- */
-export interface Cursor {
-  current: string;
-  tip: string;
-}
+import { ROOT_ID, type VariationTree } from './tree';
 
 export type CursorIntent = 'start' | 'prev' | 'next' | 'end';
 
-/** Camino desde la raíz hasta `tip`, y de ahí por la continuación principal hasta una hoja. */
-export function lineThrough(tree: VariationTree, tip: string): string[] {
-  const line = pathTo(tree, tip);
-  for (let id = tree.nodes[tip]?.children[0]; id !== undefined; id = tree.nodes[id]?.children[0]) line.push(id);
-  return line;
+/** Sigue la continuación principal (la primera) desde `id` hasta una hoja. */
+function toLeaf(tree: VariationTree, id: string): string {
+  let current = id;
+  for (let next = tree.nodes[current]?.children[0]; next !== undefined; next = tree.nodes[current]?.children[0]) {
+    current = next;
+  }
+  return current;
 }
 
-/** Salta a `id`. La línea se conserva si `id` está en ella; si no, pasa a ser la de `id`. */
-export function selectNode(tree: VariationTree, cursor: Cursor, id: string): Cursor {
-  return { current: id, tip: lineThrough(tree, cursor.tip).includes(id) ? cursor.tip : id };
+/*
+ * Un paso desde la jugada `current`; en los extremos se queda donde está. → va siempre por la continuación
+ * principal: en un cruce con la partida, la partida; las variantes se eligen con `enterVariation`.
+ */
+export function stepCursor(tree: VariationTree, current: string, intent: CursorIntent): string {
+  const node = tree.nodes[current];
+  switch (intent) {
+    case 'start':
+      return ROOT_ID;
+    case 'prev':
+      return node?.parent ?? current;
+    case 'next':
+      return node?.children[0] ?? current;
+    case 'end':
+      return toLeaf(tree, current);
+  }
 }
 
-/** Un paso por la línea actual; en los extremos se queda donde está. */
-export function stepCursor(tree: VariationTree, cursor: Cursor, intent: CursorIntent): Cursor {
-  const line = lineThrough(tree, cursor.tip);
-  const index = line.indexOf(cursor.current);
-  const target = {
-    start: 0,
-    end: line.length - 1,
-    prev: Math.max(0, index - 1),
-    next: Math.min(line.length - 1, index + 1),
-  }[intent];
-  return { ...cursor, current: line[target] as string };
+/** La `n`-ésima variante que sale de `current` (la 1 es la primera alternativa a la jugada siguiente), o `null` si no existe. */
+export function enterVariation(tree: VariationTree, current: string, n: number): string | null {
+  return tree.nodes[current]?.children[n] ?? null;
 }
