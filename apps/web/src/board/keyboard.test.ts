@@ -34,6 +34,29 @@ describe('moveFocus', () => {
   });
 });
 
+describe('moveFocus con historyKeys', () => {
+  const history = { historyKeys: true };
+  it('deja pasar ←, →, Inicio y Fin sin Mayús', () => {
+    for (const key of ['ArrowLeft', 'ArrowRight', 'Home', 'End']) {
+      expect(moveFocus('e4', key, 'white', history)).toBeNull();
+    }
+  });
+  it('Mayús+←/→ mueven el foco en horizontal', () => {
+    expect(moveFocus('e4', 'ArrowRight', 'white', { ...history, shift: true })).toBe('f4');
+    expect(moveFocus('e4', 'ArrowLeft', 'black', { ...history, shift: true })).toBe('f4');
+  });
+  it('↑ y ↓ siguen moviendo el foco', () => {
+    expect(moveFocus('e4', 'ArrowUp', 'white', history)).toBe('e5');
+    expect(moveFocus('e4', 'ArrowDown', 'white', history)).toBe('e3');
+  });
+  it('los dígitos no navegan', () => {
+    expect(moveFocus('e4', '1', 'white', history)).toBeNull();
+  });
+  it('sin la opción, Mayús no cambia nada', () => {
+    expect(moveFocus('e4', 'ArrowRight', 'white', { shift: true })).toBe('f4');
+  });
+});
+
 describe('keyIntent', () => {
   it('Enter y Espacio activan, Escape cancela', () => {
     expect(keyIntent('Enter')).toBe('activate');

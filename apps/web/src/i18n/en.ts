@@ -299,7 +299,7 @@ export const en: Record<keyof typeof es, string> = {
   'analysis.clock': '{time} left',
   'analysis.moves.goto': 'Move {number}: {move}, took {time}',
   'analysis.moves.variation': 'Variation, move {number}: {move}',
-  'analysis.variation.hint': 'Move the pieces to try variations: the original game is not changed.',
+  'analysis.variation.hint': 'Move the pieces to try variations: the original game is not changed. Use ←/→ to step through the moves and 1 to 9 to enter the variations of the current move (Shift+←/→ move the board focus).',
   'analysis.variation.delete': 'Delete variation',
   'analysis.variation.back': 'Back to the game',
   'analysis.variation.actions': 'Variation actions',

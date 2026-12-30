@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { lineThrough, selectNode, stepCursor, type Cursor } from './cursor';
+import { enterVariation, stepCursor } from './cursor';
 import { playMove, ROOT_ID, treeFromGame } from './tree';
 
-/** Partida e4 e5 Nf3 y la variante 1…c5 2.Nf3 d6 colgando de e4. */
+/** Partida e4 e5 Nf3 y la variante 1…c5 2.Nf3 d6 colgando de e4 (n1). */
 function setup() {
   const game = treeFromGame([{ uci: 'e2e4' }, { uci: 'e7e5' }, { uci: 'g1f3' }]);
   const a = playMove(game, 'n1', 'c5');
@@ -11,56 +11,67 @@ function setup() {
   return { tree: c.tree, a: a.id, b: b.id, c: c.id };
 }
 
-describe('lineThrough', () => {
-  it('sigue por la continuación principal hasta una hoja', () => {
-    const { tree, a, b, c } = setup();
-    expect(lineThrough(tree, 'n1')).toEqual([ROOT_ID, 'n1', 'n2', 'n3']);
-    expect(lineThrough(tree, a)).toEqual([ROOT_ID, 'n1', a, b, c]);
-  });
-});
-
-describe('selectNode', () => {
-  it('mantiene la línea si el nodo está en ella', () => {
-    const { tree, a, c } = setup();
-    expect(selectNode(tree, { current: c, tip: c }, a)).toEqual({ current: a, tip: c });
-  });
-
-  it('cambia de línea si el nodo no está en la actual', () => {
-    const { tree, c } = setup();
-    expect(selectNode(tree, { current: c, tip: c }, 'n2')).toEqual({ current: 'n2', tip: 'n2' });
-  });
-});
-
 describe('stepCursor', () => {
   it('recorre la partida y se frena en los extremos', () => {
     const { tree } = setup();
-    let cursor: Cursor = { current: 'n3', tip: 'n3' };
-    cursor = stepCursor(tree, cursor, 'next');
-    expect(cursor.current).toBe('n3');
-    cursor = stepCursor(tree, cursor, 'prev');
-    expect(cursor.current).toBe('n2');
-    expect(stepCursor(tree, cursor, 'start').current).toBe(ROOT_ID);
-    expect(stepCursor(tree, { current: ROOT_ID, tip: 'n3' }, 'prev').current).toBe(ROOT_ID);
-    expect(stepCursor(tree, cursor, 'end').current).toBe('n3');
+    expect(stepCursor(tree, 'n3', 'next')).toBe('n3');
+    expect(stepCursor(tree, 'n3', 'prev')).toBe('n2');
+    expect(stepCursor(tree, ROOT_ID, 'prev')).toBe(ROOT_ID);
+    expect(stepCursor(tree, 'n3', 'start')).toBe(ROOT_ID);
+    expect(stepCursor(tree, 'n2', 'end')).toBe('n3');
   });
 
-  it('en una variante, retroceder más allá del cruce y avanzar vuelve por la misma variante', () => {
+  it('en un cruce, → va por la partida aunque se venga de una variante', () => {
+    const { tree, a } = setup();
+    const back = stepCursor(tree, a, 'prev');
+    expect(back).toBe('n1');
+    expect(stepCursor(tree, back, 'next')).toBe('n2');
+  });
+
+  it('dentro de una variante, → sigue la continuación principal de esa variante', () => {
+    const { tree, a, b, c } = setup();
+    const sub = playMove(tree, a, 'Nc3');
+    expect(stepCursor(sub.tree, a, 'next')).toBe(b);
+    expect(stepCursor(sub.tree, b, 'next')).toBe(c);
+  });
+
+  it('retroceder sale de la variante hacia el cruce', () => {
     const { tree, a, b } = setup();
-    let cursor: Cursor = { current: b, tip: b };
-    cursor = stepCursor(tree, cursor, 'prev');
-    expect(cursor.current).toBe(a);
-    cursor = stepCursor(tree, cursor, 'prev');
-    expect(cursor.current).toBe('n1');
-    cursor = stepCursor(tree, cursor, 'next');
-    expect(cursor.current).toBe(a);
-    cursor = stepCursor(tree, cursor, 'next');
-    expect(cursor.current).toBe(b);
+    expect(stepCursor(tree, b, 'prev')).toBe(a);
+    expect(stepCursor(tree, a, 'prev')).toBe('n1');
   });
 
-  it('inicio y fin van a los extremos de la línea actual', () => {
+  it('el fin de una variante es su última jugada y el de la partida, la última real', () => {
     const { tree, a, c } = setup();
-    const cursor: Cursor = { current: a, tip: a };
-    expect(stepCursor(tree, cursor, 'start').current).toBe(ROOT_ID);
-    expect(stepCursor(tree, cursor, 'end').current).toBe(c);
+    expect(stepCursor(tree, a, 'end')).toBe(c);
+    expect(stepCursor(tree, ROOT_ID, 'end')).toBe('n3');
+  });
+});
+
+describe('enterVariation', () => {
+  it('1 entra en la primera alternativa a la jugada siguiente', () => {
+    const { tree, a } = setup();
+    expect(enterVariation(tree, 'n1', 1)).toBe(a);
+  });
+
+  it('elige entre varias variantes por su número', () => {
+    const { tree, a } = setup();
+    const second = playMove(tree, 'n1', 'e6');
+    expect(enterVariation(second.tree, 'n1', 1)).toBe(a);
+    expect(enterVariation(second.tree, 'n1', 2)).toBe(second.id);
+  });
+
+  it('entra en la subvariante desde dentro de una variante', () => {
+    const { tree, a, b } = setup();
+    const sub = playMove(tree, a, 'Nc3');
+    expect(enterVariation(sub.tree, a, 1)).toBe(sub.id);
+    expect(enterVariation(sub.tree, a, 0)).toBe(b);
+  });
+
+  it('devuelve null si no existe esa variante o no hay jugada siguiente', () => {
+    const { tree, c } = setup();
+    expect(enterVariation(tree, 'n1', 2)).toBeNull();
+    expect(enterVariation(tree, 'n2', 1)).toBeNull();
+    expect(enterVariation(tree, c, 1)).toBeNull();
   });
 });

@@ -298,7 +298,7 @@ export const es = {
   'analysis.clock': 'Le quedaban {time}',
   'analysis.moves.goto': 'Jugada {number}: {move}, tardó {time}',
   'analysis.moves.variation': 'Variante, jugada {number}: {move}',
-  'analysis.variation.hint': 'Mové las piezas para probar variantes: la partida original no se toca.',
+  'analysis.variation.hint': 'Mové las piezas para probar variantes: la partida original no se toca. Con ←/→ recorrés las jugadas y con 1 a 9 entrás en las variantes de la jugada actual (Mayús+←/→ mueven el foco del tablero).',
   'analysis.variation.delete': 'Borrar variante',
   'analysis.variation.back': 'Volver a la partida',
   'analysis.variation.actions': 'Acciones de la variante',
