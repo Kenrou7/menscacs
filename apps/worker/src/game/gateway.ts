@@ -27,6 +27,8 @@ const STATUS: Record<LiveErrorCode, number> = {
   already_exists: 409,
   game_full: 409,
   declined: 409,
+  cancelled: 409,
+  already_waiting: 409,
   not_started: 409,
   game_over: 409,
   game_not_over: 409,
@@ -41,10 +43,13 @@ const STATUS: Record<LiveErrorCode, number> = {
 const ROOM_URL = 'https://game';
 
 /** Respuesta de la partida: lo que cada ruta agrega a `ok: true` va en `T`. */
-export type RoomReply<T = { game: LiveGameView }> = ({ ok: true } & T) | { ok: false; error: LiveErrorCode };
+export type RoomReply<T = { game: LiveGameView }> =
+  | ({ ok: true } & T)
+  | { ok: false; error: LiveErrorCode; gameId?: string };
 
-export function failLive(error: LiveErrorCode): Response {
-  return jsonNoStore({ ok: false, error }, STATUS[error]);
+/** `gameId` acompaña a `already_waiting`: la partida que ya estaba esperando. */
+export function failLive(error: LiveErrorCode, gameId?: string): Response {
+  return jsonNoStore({ ok: false, error, ...(gameId === undefined ? {} : { gameId }) }, STATUS[error]);
 }
 
 export function roomOf(env: Env, id: string): DurableObjectStub {
@@ -80,13 +85,17 @@ export async function playerOf(request: Request, env: Env, deps: Deps): Promise<
 
 /**
  * Crea la partida en su Durable Object y, si es abierta o un desafío, la publica en el lobby.
- * Las partidas por link no se publican.
+ * Las partidas por link no se publican. Si el lobby rechaza la publicación porque quien crea ya
+ * tiene una con reloj esperando, la sala recién creada se cancela para no dejarla colgada.
  */
-export async function openGame(env: Env, body: CreateBody, listed: boolean): Promise<RoomReply> {
+export async function openGame(env: Env, body: CreateBody): Promise<RoomReply> {
   const reply = await callRoom(env, body.id, '/create', { method: 'POST', body });
   if (!reply.ok) return reply;
-  if (listed || body.invitee) {
-    await addToLobby(env, reply.game, { userId: body.creator.userId, color: body.creatorColor }, body.invitee);
-  }
-  return reply;
+  if (!body.listed && !body.invitee) return reply;
+  const creator = { userId: body.creator.userId, color: body.creatorColor };
+  const added = await addToLobby(env, reply.game, creator, body.invitee);
+  if (added.ok) return reply;
+  const cancelled = await callRoom(env, body.id, '/cancel', { method: 'POST', body: { userId: creator.userId } });
+  if (!cancelled.ok) throw new Error(`openGame: no se pudo cancelar ${body.id}: ${cancelled.error}`);
+  return added;
 }

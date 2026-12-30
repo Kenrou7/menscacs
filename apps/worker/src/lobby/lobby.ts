@@ -11,6 +11,7 @@ import {
   setCorrespondence,
   startGame,
   syncPresence,
+  waitingLiveEntryOf,
   withdrawAbsent,
   type CorrespondenceEntry,
   type LiveEntry,
@@ -113,6 +114,12 @@ export class Lobby {
   }
 
   private async add(entry: LobbyEntry): Promise<Response> {
+    // Una sola con reloj esperando por persona; se decide acá adentro para que no haya carreras.
+    // La entrada con el mismo id es la misma partida: la reemplaza. Correspondencia no tiene tope.
+    const existing = entry.timeControl.kind === 'clock' ? waitingLiveEntryOf(await this.load(), entry.creatorUserId) : null;
+    if (existing && existing.gameId !== entry.gameId) {
+      return json({ ok: false, error: 'already_waiting', gameId: existing.gameId }, 409);
+    }
     await this.change((state) => addEntry(state, entry));
     return json({ ok: true });
   }

@@ -97,6 +97,97 @@ test('solo el desafiado puede aceptar: otra persona no ve el botón', async ({ b
   for (const seat of [host, guest, other]) await seat.context.close();
 });
 
+test('una abierta lleva a la espera con el tablero; cancelarla vuelve a /play y la retira', async ({ browser }, info) => {
+  const host = await newSeat(browser, info, 'abre');
+  const watcher = await newSeat(browser, info, 'mira', false);
+  await watcher.page.goto('/play');
+  await createFromForm(host, 'Publicar en partidas abiertas');
+
+  await expect(host.page.getByRole('heading', { name: 'Buscando rival…' })).toBeVisible();
+  await expect(host.page.getByRole('grid', { name: 'Tablero de ajedrez' })).toBeVisible();
+  await expect(host.page.getByText('Esperando que alguien acepte…')).toBeVisible();
+  // No es la pantalla del link para compartir.
+  await expect(host.page.getByLabel('Link de la invitación')).toHaveCount(0);
+  await expect(rowOf(watcher, host)).toBeVisible();
+
+  await host.page.getByRole('button', { name: 'Cancelar desafío' }).click();
+  await expect(host.page).toHaveURL(/\/play$/);
+  await expect(rowOf(watcher, host)).toHaveCount(0);
+  for (const seat of [host, watcher]) await seat.context.close();
+});
+
+test('un desafío por nombre también espera con el tablero y se puede cancelar', async ({ browser }, info) => {
+  const host = await newSeat(browser, info, 'desafia');
+  const guest = await newSeat(browser, info, 'recibe');
+  await guest.page.goto('/');
+  const id = await createFromForm(host, 'Desafiar a un usuario', guest.name);
+  await expect(host.page.getByRole('heading', { name: `Esperando a @${guest.name}…` })).toBeVisible();
+  await expect(host.page.getByRole('grid', { name: 'Tablero de ajedrez' })).toBeVisible();
+
+  await host.page.getByRole('button', { name: 'Cancelar desafío' }).click();
+  await expect(host.page).toHaveURL(/\/play$/);
+  // Al desafiado se le va el aviso y el link ya no sirve.
+  await expect(guest.page.getByTestId('challenge-notice')).toHaveCount(0);
+  await guest.page.goto(`/challenge/${id}`);
+  await expect(guest.page.getByRole('heading', { name: 'Este desafío se canceló' })).toBeVisible();
+  for (const seat of [host, guest]) await seat.context.close();
+});
+
+test('solo una partida con reloj esperando por persona', async ({ browser }, info) => {
+  const host = await newSeat(browser, info, 'abre');
+  const id = await createFromForm(host, 'Publicar en partidas abiertas');
+
+  // En otra pestaña (la primera sigue esperando y pediría confirmar al irse) se vuelve a /play:
+  // el aviso ya está arriba del formulario, y crear otra da el error con el link al desafío.
+  const other = await host.context.newPage();
+  await other.goto('/play');
+  await expect(other.getByTestId('already-waiting')).toBeVisible();
+  await other.getByRole('radio', { name: 'Publicar en partidas abiertas' }).check();
+  await other.getByRole('button', { name: 'Crear partida' }).click();
+  await expect(other.getByText('Ya tenés un desafío esperando rival. Cancelalo antes de crear otro.')).toBeVisible();
+  await other.getByRole('link', { name: 'Ver desafío' }).click();
+  await expect(other).toHaveURL(new RegExp(`/challenge/${id}$`));
+
+  // Cancelado el desafío, se puede crear otro.
+  await other.getByRole('button', { name: 'Cancelar desafío' }).click();
+  await expect(other).toHaveURL(/\/play$/);
+  await expect(other.getByTestId('already-waiting')).toHaveCount(0);
+  await expect(host.page.getByRole('heading', { name: 'Este desafío se canceló' })).toBeVisible();
+  await createFromForm(host, 'Publicar en partidas abiertas');
+  await host.context.close();
+});
+
+test('irse de la espera con un link pide confirmar: quedarse la mantiene y salir la cancela', async ({ browser }, info) => {
+  const host = await newSeat(browser, info, 'abre');
+  const watcher = await newSeat(browser, info, 'mira', false);
+  await watcher.page.goto('/play');
+  const id = await createFromForm(host, 'Publicar en partidas abiertas');
+  await expect(rowOf(watcher, host)).toBeVisible();
+  const { page } = host;
+  const dialog = page.getByRole('dialog', { name: '¿Cancelar el desafío?' });
+
+  await page.getByRole('link', { name: 'Privacidad' }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Quedarme' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(new RegExp(`/challenge/${id}$`));
+  await expect(rowOf(watcher, host)).toBeVisible();
+
+  // Atrás también se frena y la URL no cambia.
+  await page.goBack();
+  await expect(dialog).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/challenge/${id}$`));
+  await dialog.getByRole('button', { name: 'Quedarme' }).click();
+
+  await page.getByRole('link', { name: 'Privacidad' }).click();
+  await dialog.getByRole('button', { name: 'Cancelar y salir' }).click();
+  await expect(page).toHaveURL(/\/privacy$/);
+  await expect(rowOf(watcher, host)).toHaveCount(0);
+  await page.goto(`/challenge/${id}`);
+  await expect(page.getByRole('heading', { name: 'Este desafío se canceló' })).toBeVisible();
+  for (const seat of [host, watcher]) await seat.context.close();
+});
+
 test('desafiar a un usuario inexistente o a uno mismo muestra el error', async ({ browser }, info) => {
   const host = await newSeat(browser, info, 'desafia');
   const { page } = host;

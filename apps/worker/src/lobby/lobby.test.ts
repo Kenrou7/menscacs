@@ -79,6 +79,33 @@ describe('Lobby: lista en vivo', () => {
     expect(JSON.stringify(t.view(beto))).not.toMatch(/creatorUserId|userId|"u1"/);
   });
 
+  it('rechaza una segunda partida con reloj del mismo creador y no la agrega', async () => {
+    const t = setup();
+    const watcher = await t.connect(null);
+    await t.add(entry('g1', 'u1'));
+    const res = await t.add(entry('g2', 'u1', { userId: 'u2', username: 'beto' }));
+    expect([res.status, await res.json()]).toEqual([409, { ok: false, error: 'already_waiting', gameId: 'g1' }]);
+    expect(t.openIds(watcher)).toEqual(['g1']);
+    // Otra persona sí puede, y repetir el alta de la misma partida no cuenta como segunda.
+    expect((await t.add(entry('g3', 'u3'))).status).toBe(200);
+    expect((await t.add(entry('g1', 'u1'))).status).toBe(200);
+    // Al retirarla se puede publicar otra.
+    await t.remove('g1');
+    expect((await t.add(entry('g2', 'u1'))).status).toBe(200);
+  });
+
+  it('las de correspondencia no tienen tope', async () => {
+    const t = setup();
+    const days = (gameId: string): LobbyEntry => ({
+      ...entry(gameId, 'u1'),
+      timeControl: { kind: 'correspondence', daysPerMove: 3 },
+      category: 'correspondence',
+    });
+    await t.add(entry('g1', 'u1'));
+    expect((await t.add(days('c1'))).status).toBe(200);
+    expect((await t.add(days('c2'))).status).toBe(200);
+  });
+
   it('quitar una partida que no está no difunde nada', async () => {
     const t = setup();
     const ws = await t.connect(null);

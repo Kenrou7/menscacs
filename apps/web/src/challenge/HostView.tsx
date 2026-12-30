@@ -4,9 +4,17 @@ import { copyText } from '../components/clipboard';
 import { useI18n, type MessageKey } from '../i18n';
 import { SummaryList } from './SummaryList';
 import { creatorOf } from './summary';
+import { WaitingView } from './WaitingView';
 
-/** Vista del creador: el link para compartir y el resumen mientras espera rival. */
+/**
+ * Vista del creador mientras espera rival. Las abiertas y los desafíos por nombre van a la pantalla
+ * de espera; la partida por link muestra el link para compartir y el resumen.
+ */
 export function HostView({ view }: { view: LiveGameView }) {
+  return view.listed || view.invitee ? <WaitingView view={view} /> : <LinkView view={view} />;
+}
+
+function LinkView({ view }: { view: LiveGameView }) {
   const { t } = useI18n();
   const [copy, setCopy] = useState<MessageKey | null>(null);
   const host = creatorOf(view);

@@ -13,6 +13,7 @@ function view(status: LiveStatus, sans: string[]): LiveGameView {
     handicap: null,
     players: { white: { username: 'Ana', elo: 1200 }, black: { username: 'Beto', elo: 1200 } },
     invitee: null,
+    listed: false,
     startingMs: null,
     moves: sans.map(move),
     fen: '',

@@ -238,6 +238,60 @@ describe('desafíos y partidas abiertas', () => {
     expect([late.status, (await body(late)).error]).toEqual([409, 'declined']);
   });
 
+  it('una sola partida con reloj esperando por persona, sea abierta o desafío', async () => {
+    const { app, ana, beto } = await setup();
+    const first = await body(await ana.post('/api/games', { timeControl: CLOCK, listed: true }));
+    const second = await ana.post('/api/games', { timeControl: CLOCK, listed: true });
+    expect([second.status, await second.json()]).toEqual([
+      409,
+      { ok: false, error: 'already_waiting', gameId: first.id },
+    ]);
+    const challenge = await ana.post('/api/games', { timeControl: CLOCK, opponent: 'beto' });
+    expect([challenge.status, (await body(challenge)).error]).toEqual([409, 'already_waiting']);
+    // La sala de la rechazada no queda colgada y el lobby sigue con la primera.
+    expect(lobbyEntries(app).map((e) => e.gameId)).toEqual([first.id]);
+    const rooms = [...app.games.rooms.values()].map((r) => (r.ctx.data.get('game') as { status: string }).status);
+    expect(rooms.sort()).toEqual(['cancelled', 'cancelled', 'waiting']);
+    // Otra persona no se ve afectada.
+    expect((await beto.post('/api/games', { timeControl: CLOCK, listed: true })).status).toBe(201);
+  });
+
+  it('por link y por correspondencia no cuentan para el tope', async () => {
+    const { ana } = await setup();
+    const days = { kind: 'correspondence', daysPerMove: 3 };
+    expect((await ana.post('/api/games', { timeControl: CLOCK })).status).toBe(201);
+    expect((await ana.post('/api/games', { timeControl: CLOCK, listed: true })).status).toBe(201);
+    expect((await ana.post('/api/games', { timeControl: days, listed: true })).status).toBe(201);
+    expect((await ana.post('/api/games', { timeControl: days, listed: true })).status).toBe(201);
+    expect((await ana.post('/api/games', { timeControl: days, opponent: 'beto' })).status).toBe(201);
+  });
+
+  it('el creador cancela: queda cancelada, sale del lobby y puede crear otra', async () => {
+    const { app, ana, beto } = await setup();
+    const { id } = await body(await ana.post('/api/games', { timeControl: CLOCK, listed: true }));
+    const wrong = await beto.post(`/api/games/${id}/cancel`);
+    expect([wrong.status, (await body(wrong)).error]).toEqual([403, 'not_a_player']);
+    const res = await ana.post(`/api/games/${id}/cancel`);
+    expect(res.status).toBe(200);
+    expect((await body(res)).game?.status).toBe('cancelled');
+    expect(lobbyEntries(app)).toEqual([]);
+    expect((await ana.post(`/api/games/${id}/cancel`)).status).toBe(200);
+    const late = await beto.post(`/api/games/${id}/join`);
+    expect([late.status, (await body(late)).error]).toEqual([409, 'cancelled']);
+    expect((await ana.post('/api/games', { timeControl: CLOCK, listed: true })).status).toBe(201);
+  });
+
+  it('no se cancela una partida empezada; cancelar exige sesión y origen propio', async () => {
+    const { app, ana, beto } = await setup();
+    const { id } = await body(await ana.post('/api/games', { timeControl: CLOCK, listed: true }));
+    expect((await app.post(`/api/games/${id}/cancel`)).status).toBe(401);
+    expect((await ana.post(`/api/games/${id}/cancel`, undefined, { origin: 'https://otro.example' })).status).toBe(403);
+    expect((await ana.post('/api/games/aaaaaaaaaaaa/cancel')).status).toBe(404);
+    await beto.post(`/api/games/${id}/join`);
+    const res = await ana.post(`/api/games/${id}/cancel`);
+    expect([res.status, (await body(res)).error]).toEqual([409, 'game_full']);
+  });
+
   it('rechazar exige sesión y origen propio', async () => {
     const { app, ana, beto } = await setup();
     const { id } = await body(await ana.post('/api/games', { timeControl: CLOCK, opponent: 'beto' }));

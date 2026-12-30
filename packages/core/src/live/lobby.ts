@@ -166,6 +166,14 @@ export function lobbyViewFor(
   return { open, incoming, outgoing, live: state.live, correspondence: myCorrespondence(state.correspondence, userId) };
 }
 
+/**
+ * La entrada con reloj que `creatorUserId` ya tiene esperando rival (abierta o desafío), si hay.
+ * Es el tope de una por persona; las de correspondencia no cuentan.
+ */
+export function waitingLiveEntryOf(state: Pick<LobbyState, 'entries'>, creatorUserId: string): LobbyEntry | null {
+  return state.entries.find((e) => e.creatorUserId === creatorUserId && !isCorrespondence(e)) ?? null;
+}
+
 /** Reemplaza la entrada si ya estaba (mismo id de partida). */
 export function addEntry(state: LobbyState, entry: LobbyEntry): LobbyState {
   return { ...state, entries: [...state.entries.filter((e) => e.gameId !== entry.gameId), entry] };

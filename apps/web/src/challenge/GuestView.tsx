@@ -13,6 +13,7 @@ const ACCEPT_ERRORS: Partial<Record<GameApiError, MessageKey>> = {
   game_full: 'challenge.error.game_full',
   not_invited: 'challenge.error.not_invited',
   declined: 'challenge.error.declined',
+  cancelled: 'challenge.error.cancelled',
 };
 
 /** Qué falta para poder aceptar: ingresar, elegir nombre o nada. */

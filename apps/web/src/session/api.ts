@@ -1,18 +1,26 @@
 import type { AuthErrorCode, SessionInfo, SettingsRequest, UsernameRequest } from '@menscacs/core';
 
 export type ApiError = AuthErrorCode | 'unexpected';
-/** `E` es el conjunto de códigos de error del servidor (siempre incluye `unexpected`). */
-export type ApiResult<T, E extends string = ApiError> = { ok: true; value: T } | { ok: false; error: E };
+/**
+ * `E` es el conjunto de códigos de error del servidor (siempre incluye `unexpected`).
+ * `gameId` acompaña a algunos errores de partidas (`already_waiting`): la partida a la que remiten.
+ */
+export type ApiResult<T, E extends string = ApiError> =
+  | { ok: true; value: T }
+  | { ok: false; error: E; gameId?: string };
 
 export type FetchFn = typeof fetch;
 
 /** El `fetch` del navegador, tomado al usarlo (así los tests pueden reemplazarlo). */
 export const browserFetch: FetchFn = (input, init) => fetch(input, init);
 
-async function failure<E extends string>(response: Response): Promise<{ ok: false; error: E | 'unexpected' }> {
+async function failure<E extends string>(response: Response): Promise<ApiResult<never, E | 'unexpected'>> {
   try {
-    const body = (await response.json()) as { error?: unknown };
-    if (typeof body.error === 'string') return { ok: false, error: body.error as E };
+    const body = (await response.json()) as { error?: unknown; gameId?: unknown };
+    if (typeof body.error === 'string') {
+      const gameId = typeof body.gameId === 'string' ? { gameId: body.gameId } : {};
+      return { ok: false, error: body.error as E, ...gameId };
+    }
   } catch {
     // Cuerpo que no es JSON (por ejemplo una página de error del proxy): error genérico.
   }

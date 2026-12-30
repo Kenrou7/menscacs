@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyAction, createLiveGame, declineLiveGame, joinLiveGame, nextDeadline, settle } from './live-game';
+import { applyAction, cancelLiveGame, createLiveGame, declineLiveGame, joinLiveGame, nextDeadline, settle } from './live-game';
 import { viewOf } from './view';
 import type { LiveAction, LiveGameState } from './types';
 
@@ -257,6 +257,57 @@ describe('desafío por nombre', () => {
     delete old.invitee;
     expect(viewOf(old, T0).invitee).toBeNull();
     expect(JSON.stringify(viewOf(challenge(), T0))).not.toMatch(/u2|userId/);
+  });
+});
+
+describe('cancelar antes de empezar', () => {
+  const waiting = (invitee: { userId: string; username: string } | null = null): LiveGameState =>
+    createLiveGame({
+      id: 'g4',
+      timeControl: BLITZ,
+      handicap: null,
+      creator: { userId: 'u1', username: 'ana' },
+      creatorColor: 'black',
+      invitee,
+      listed: invitee === null,
+      now: T0,
+    });
+
+  it('el creador cancela, repetirlo no cambia nada y nadie puede aceptarla', () => {
+    const cancelled = cancelLiveGame(waiting(), 'u1');
+    expect(cancelled).toMatchObject({ ok: true, state: { status: 'cancelled' } });
+    if (!cancelled.ok) return;
+    expect(cancelLiveGame(cancelled.state, 'u1')).toEqual(cancelled);
+    expect(joinLiveGame(cancelled.state, { userId: 'u2', username: 'beto' }, {}, T0)).toMatchObject({
+      ok: false,
+      error: 'cancelled',
+    });
+    expect(viewOf(cancelled.state, T0).status).toBe('cancelled');
+    expect(nextDeadline(cancelled.state, T0)).toBeNull();
+  });
+
+  it('no cancela otra persona ni una partida ya empezada', () => {
+    expect(cancelLiveGame(waiting(), 'u2')).toMatchObject({ ok: false, error: 'not_a_player' });
+    const invitee = { userId: 'u2', username: 'beto' };
+    expect(cancelLiveGame(waiting(invitee), 'u2')).toMatchObject({ ok: false, error: 'not_a_player' });
+    const started = joinLiveGame(waiting(invitee), invitee, {}, T0);
+    if (!started.ok) throw new Error(started.error);
+    expect(cancelLiveGame(started.state, 'u1')).toMatchObject({ ok: false, error: 'game_full' });
+  });
+
+  it('el desafiado no puede rechazar una cancelada', () => {
+    const invitee = { userId: 'u2', username: 'beto' };
+    const cancelled = cancelLiveGame(waiting(invitee), 'u1');
+    if (!cancelled.ok) throw new Error(cancelled.error);
+    expect(declineLiveGame(cancelled.state, 'u2')).toMatchObject({ ok: false, error: 'cancelled' });
+  });
+
+  it('la vista dice si está publicada; lo guardado antes vale false', () => {
+    expect(viewOf(waiting(), T0).listed).toBe(true);
+    expect(viewOf(waiting({ userId: 'u2', username: 'beto' }), T0).listed).toBe(false);
+    const old: LiveGameState = { ...waiting() };
+    delete old.listed;
+    expect(viewOf(old, T0).listed).toBe(false);
   });
 });
 

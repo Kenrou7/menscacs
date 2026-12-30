@@ -30,6 +30,8 @@ export function createLiveGame(params: {
   creator: { userId: string; username: string; elo?: number };
   creatorColor: Color;
   invitee?: LiveInvitee | null;
+  /** Publicada en la lista de partidas abiertas. */
+  listed?: boolean;
   now: number;
 }): LiveGameState {
   validateTimeControl(params.timeControl);
@@ -52,6 +54,7 @@ export function createLiveGame(params: {
       black: params.creatorColor === 'black' ? creator : null,
     },
     invitee: params.invitee ?? null,
+    listed: params.listed ?? false,
     startingMs: null,
     clock: null,
     moves: [],
@@ -76,6 +79,7 @@ export function joinLiveGame(
   const creator = state.players.white ?? state.players.black;
   if (creator?.userId === joiner.userId) return { ok: false, error: 'own_game', state };
   if (state.status === 'declined') return { ok: false, error: 'declined', state };
+  if (state.status === 'cancelled') return { ok: false, error: 'cancelled', state };
   if (state.status !== 'waiting' || !creator) return { ok: false, error: 'game_full', state };
   if (state.invitee && state.invitee.userId !== joiner.userId) return { ok: false, error: 'not_invited', state };
   const eloOf = (userId: string): number => elos[userId] ?? DEFAULT_ELO;
@@ -123,8 +127,18 @@ function startTiming(state: LiveGameState, timeControl: TimeControl, now: number
 export function declineLiveGame(state: LiveGameState, userId: string): LiveActionResult {
   if (!state.invitee || state.invitee.userId !== userId) return { ok: false, error: 'not_invited', state };
   if (state.status === 'declined') return { ok: true, state };
+  if (state.status === 'cancelled') return { ok: false, error: 'cancelled', state };
   if (state.status !== 'waiting') return { ok: false, error: 'game_full', state };
   return { ok: true, state: { ...state, status: 'declined' } };
+}
+
+/** El creador retira la partida: solo él (el único sentado) y solo mientras espera. Repetirlo no cambia nada. */
+export function cancelLiveGame(state: LiveGameState, userId: string): LiveActionResult {
+  // Mientras espera hay un solo sentado: el creador.
+  if (colorOf(state, userId) === null) return { ok: false, error: 'not_a_player', state };
+  if (state.status === 'cancelled') return { ok: true, state };
+  if (state.status !== 'waiting') return { ok: false, error: 'game_full', state };
+  return { ok: true, state: { ...state, status: 'cancelled' } };
 }
 
 function finish(state: LiveGameState, result: GameResult, now: number): LiveGameState {

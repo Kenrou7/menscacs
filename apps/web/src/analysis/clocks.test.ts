@@ -13,6 +13,7 @@ function view(overrides: Partial<LiveGameView> = {}): LiveGameView {
     handicap: null,
     players: { white: null, black: null },
     invitee: null,
+    listed: false,
     startingMs: { white: 60_000, black: 300_000 },
     moves: [move(58_000), move(295_000), move(55_000)],
     fen: '',

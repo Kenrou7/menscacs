@@ -19,6 +19,7 @@ import {
   nextWithdrawal,
   removeEntry,
   syncPresence,
+  waitingLiveEntryOf,
   withdrawAbsent,
   type LobbyEntry,
 } from './lobby';
@@ -63,6 +64,26 @@ describe('lobbyViewFor', () => {
   it('un desafío ajeno no lo ve nadie más y no se filtran ids', () => {
     expect(lobbyViewFor(sampleState, 'u2').incoming).toEqual([]);
     expect(JSON.stringify(lobbyViewFor(sampleState, 'u1'))).not.toMatch(/userId|creatorUserId|u3/);
+  });
+});
+
+describe('waitingLiveEntryOf', () => {
+  const correspondence = (gameId: string, creatorUserId: string): LobbyEntry => ({
+    ...entry(gameId, creatorUserId),
+    timeControl: { kind: 'correspondence', daysPerMove: 3 },
+    category: 'correspondence',
+  });
+
+  it('devuelve la entrada con reloj del creador, abierta o desafío', () => {
+    expect(waitingLiveEntryOf(sampleState, 'u1')?.gameId).toBe('g1');
+    expect(waitingLiveEntryOf({ entries: [sample[2]!] }, 'u1')?.gameId).toBe('g3');
+    expect(waitingLiveEntryOf(sampleState, 'u2')?.gameId).toBe('g2');
+  });
+
+  it('no cuenta las de correspondencia ni las de otras personas', () => {
+    const state = { entries: [correspondence('c1', 'u1'), entry('g2', 'u2')] };
+    expect(waitingLiveEntryOf(state, 'u1')).toBeNull();
+    expect(waitingLiveEntryOf(state, 'u9')).toBeNull();
   });
 });
 

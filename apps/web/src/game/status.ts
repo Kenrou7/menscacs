@@ -37,6 +37,7 @@ export function resultKey(view: LiveGameView): MessageKey | null {
 export function statusKey(view: LiveGameView, mine: Color | null): MessageKey {
   if (view.status === 'waiting') return 'game.status.waiting';
   if (view.status === 'declined') return 'game.status.declined';
+  if (view.status === 'cancelled') return 'game.status.cancelled';
   const ended = resultKey(view);
   if (ended) return ended;
   if (mine === view.turn) return 'game.status.yourTurn';

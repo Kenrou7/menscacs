@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import type { LiveGameView } from '@menscacs/core';
 import { Link } from '../components/Link';
 import { colorOf } from '../game/actions';
 import { useLiveGame } from '../game/useLiveGame';
@@ -25,6 +26,9 @@ function Message({ title, body, watch }: { title: string; body: string; watch?: 
   );
 }
 
+/** Estados de una invitación que todavía no es una partida: esperando, rechazada o cancelada. */
+const PRE_GAME: readonly LiveGameView['status'][] = ['waiting', 'declined', 'cancelled'];
+
 function LiveChallenge({ id }: { id: string }) {
   const { t } = useI18n();
   const session = useSession();
@@ -32,11 +36,12 @@ function LiveChallenge({ id }: { id: string }) {
   const user = session.status === 'ready' ? session.info.user : null;
   const view = live.snapshot?.view ?? null;
   const mine = view ? colorOf(view, user?.username ?? null) : null;
-  const started = view !== null && view.status !== 'waiting' && view.status !== 'declined';
+  const started = view !== null && !PRE_GAME.includes(view.status);
 
   // Quien juega la partida (creador al llegar el rival, o invitado que aceptó) pasa a la pantalla de juego.
+  // `force`: la pantalla de espera del creador frena la navegación interna, pero esta no es una salida.
   useEffect(() => {
-    if (started && mine !== null) navigate(`/game/${encodeURIComponent(id)}`);
+    if (started && mine !== null) navigate(`/game/${encodeURIComponent(id)}`, { force: true });
   }, [started, mine, id]);
 
   if (live.notFound) return <Message title={t('challenge.notFound.title')} body={t('challenge.notFound.body')} />;
@@ -55,6 +60,9 @@ function LiveChallenge({ id }: { id: string }) {
         body={t('challenge.declined.body', { name: view.invitee ?? '' })}
       />
     );
+  }
+  if (view.status === 'cancelled') {
+    return <Message title={t('challenge.cancelled.title')} body={t('challenge.cancelled.body')} />;
   }
   if (started) {
     const watch = { to: `/game/${encodeURIComponent(id)}`, label: t('challenge.taken.watch') };

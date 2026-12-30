@@ -12,6 +12,9 @@ import {
 } from './connection';
 import { extendPositions, type Position } from './replay';
 
+/** Estados en los que la partida ya no cambia: se cierra la conexión. */
+const GAME_OVER: readonly LiveGameView['status'][] = ['finished', 'aborted', 'declined', 'cancelled'];
+
 /** Último estado recibido, con lo que hace falta para mostrarlo sin recalcular. */
 export interface Snapshot {
   view: LiveGameView;
@@ -86,7 +89,7 @@ export function useLiveGame(id: string): LiveGame {
           receivedAt,
           positions: extendPositions(old?.positions ?? [], game.moves),
         }));
-        if (game.status === 'finished' || game.status === 'aborted' || game.status === 'declined') conn.close();
+        if (GAME_OVER.includes(game.status)) conn.close();
       },
     });
     connection.current = conn;
