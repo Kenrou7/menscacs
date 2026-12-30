@@ -383,8 +383,6 @@ button.button {
 }
 
 .nav-user {
-  display: inline-block;
-  padding: 0.5rem 0.25rem;
   font-weight: 700;
 }
 

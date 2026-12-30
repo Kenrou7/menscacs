@@ -47,6 +47,13 @@ test('ingreso de prueba, elegir nombre (ocupado y libre) y salir', async ({ page
   expect(me.user.elo).toMatchObject({ blitz: 1750, bullet: 1200 });
   expect(JSON.stringify(me)).not.toContain('@');
 
+  // El nombre del menú lleva al perfil propio.
+  await nav.getByRole('link', { name: mine, exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/player/${mine}$`));
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(mine);
+  await openMenu(page);
+  await expect(nav.getByRole('link', { name: mine, exact: true })).toHaveAttribute('aria-current', 'page');
+
   await nav.getByRole('button', { name: 'Salir' }).click();
   await openMenu(page);
   await expect(nav.getByRole('link', { name: 'Ingresar' })).toBeVisible();

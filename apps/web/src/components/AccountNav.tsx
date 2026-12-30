@@ -47,10 +47,18 @@ export function AccountNav({ pathname, onNavigate }: AccountNavProps) {
     );
   }
 
+  const profilePath = `/player/${encodeURIComponent(user.username)}`;
   return (
     <>
       <li>
-        <span className="nav-user">{user.username}</span>
+        <Link
+          to={profilePath}
+          className="nav-link nav-user"
+          aria-current={pathname === profilePath ? 'page' : undefined}
+          onClick={onNavigate}
+        >
+          {user.username}
+        </Link>
       </li>
       <li>
         <button
